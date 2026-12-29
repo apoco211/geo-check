@@ -68,6 +68,7 @@
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 22px rgba(15, 23, 42, .06);
     --shadow-md: 0 14px 36px rgba(15, 23, 42, .14);
     --radius: 22px;
+    --wrap-max: 780px;
     --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
       "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   }
@@ -88,7 +89,7 @@
     backdrop-filter: blur(8px);
   }
   .topbar__inner {
-    max-width: 900px;
+    max-width: var(--wrap-max);
     margin: 0 auto;
     padding: 11px 16px;
     display: flex;
@@ -116,12 +117,12 @@
     white-space: nowrap;
   }
   .wrap {
-    max-width: 900px;
+    max-width: var(--wrap-max);
     margin: 0 auto;
-    padding: 0 16px 44px;
+    padding: 0 16px 48px;
   }
   .hero {
-    padding: 22px 0 4px;
+    padding: 26px 0 4px;
     text-align: center;
   }
   .kicker {
@@ -137,54 +138,63 @@
   }
   .hero h1 {
     margin: 12px 0 8px;
-    font-size: clamp(28px, 8.2vw, 44px);
-    line-height: 1.22;
+    font-size: clamp(28px, 8.1vw, 34px);
+    line-height: 1.24;
     letter-spacing: -0.035em;
     font-weight: 900;
     word-break: keep-all;
+    text-wrap: balance;
   }
+  .hero h1 .h1__sub { display: inline-block; white-space: nowrap; }
   .hero .hl { color: var(--brand); }
   .lead {
     margin: 0 auto;
-    max-width: 470px;
-    font-size: 15.5px;
+    max-width: 520px;
+    font-size: 16px;
     color: #475569;
     line-height: 1.62;
     word-break: keep-all;
+    text-wrap: pretty;
   }
   .lead strong { color: var(--ink); }
+  .lead .nowrap { white-space: nowrap; }
 
   .panel {
-    margin-top: 16px;
+    margin-top: 18px;
     background: var(--card);
     border-radius: var(--radius);
-    padding: 16px;
+    padding: 18px 16px 14px;
     box-shadow: var(--shadow-sm);
     border: 1px solid var(--line);
   }
   .field__label {
     display: block;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 800;
     color: #334155;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
   }
   .field__row {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 10px;
   }
   .field__row input {
     flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
+    min-height: 52px;
     height: 54px;
     border: 2px solid #cfd8e9;
     border-radius: 14px;
-    padding: 0 14px;
-    font-size: 16px;
+    padding: 0 16px;
+    font-size: 17px;
     font-family: inherit;
     color: var(--ink);
     background: #fff;
     outline: none;
+    -webkit-appearance: none;
+    appearance: none;
   }
   .field__row input::placeholder { color: #94a3b8; }
   .field__row input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(79, 70, 229, .14); }
@@ -198,9 +208,11 @@
   }
   .btn--go {
     flex: none;
+    width: 100%;
+    min-height: 52px;
     height: 54px;
-    padding: 0 18px;
-    font-size: 16.5px;
+    padding: 0 20px;
+    font-size: 17px;
     color: #fff;
     background: linear-gradient(135deg, #4f46e5, #6d5efc);
     box-shadow: 0 6px 16px rgba(79, 70, 229, .28);
@@ -224,9 +236,11 @@
     color: var(--bad);
   }
   .field__hint {
-    margin: 10px 0 0;
-    font-size: 12.5px;
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
     color: var(--muted);
+    word-break: keep-all;
   }
 
   .status {
@@ -468,8 +482,8 @@
   .paste[open] summary::after { content: "▴"; }
   .paste.is-attention { border-color: #f0a8a1; box-shadow: 0 0 0 4px rgba(240, 168, 161, .22); }
   .paste__body { padding: 0 16px 16px; }
-  .paste__lead { margin: 0 0 8px; font-size: 13.5px; color: var(--sub); line-height: 1.55; }
-  .paste__how { margin: 0 0 12px; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .paste__lead { margin: 0 0 8px; font-size: 13.5px; color: var(--sub); line-height: 1.55; word-break: keep-all; }
+  .paste__how { margin: 0 0 12px; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; word-break: keep-all; }
   .paste__field { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 800; color: #334155; }
   .paste__field em { font-style: normal; color: var(--bad); font-weight: 700; }
   .paste__field small { font-weight: 600; color: var(--muted); }
@@ -498,7 +512,7 @@
     color: #334155;
   }
   .paste__guide b { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 900; color: #1d4ed8; }
-  .paste__guide p { margin: 0; }
+  .paste__guide p { margin: 0; word-break: keep-all; }
   .paste__guide small { color: var(--muted); font-weight: 600; }
   .paste__guide kbd {
     display: inline-block;
@@ -530,8 +544,8 @@
     padding: 5px 12px;
     border-radius: 999px;
   }
-  .blocked__text { margin: 9px 0 0; font-size: 13.5px; line-height: 1.6; font-weight: 700; color: #7c2d12; }
-  .blocked__sub { margin: 3px 0 0; font-size: 13px; line-height: 1.6; color: #9a3412; }
+  .blocked__text { margin: 9px 0 0; font-size: 13.5px; line-height: 1.6; font-weight: 700; color: #7c2d12; word-break: keep-all; }
+  .blocked__sub { margin: 3px 0 0; font-size: 13px; line-height: 1.6; color: #9a3412; word-break: keep-all; }
 
   .result__note {
     margin: 0 0 14px;
@@ -543,6 +557,7 @@
     line-height: 1.6;
     font-weight: 600;
     color: #1e3a5f;
+    word-break: keep-all;
   }
 
   .site-foot {
@@ -552,7 +567,90 @@
     color: #7b8aa1;
     line-height: 1.7;
   }
-  .site-foot p { margin: 0; }
+  .site-foot p { margin: 0; word-break: keep-all; }
+  .site-foot p + p { margin-top: 2px; }
+
+  /* 태블릿·PC: 입력칸과 버튼을 가로로, 여유 있는 폭으로 */
+  @media (min-width: 640px) {
+    .topbar__inner { padding: 12px 24px; }
+    .wrap { padding: 0 24px 60px; }
+    .hero { padding: 40px 0 8px; }
+    .hero h1 {
+      margin: 16px 0 12px;
+      font-size: clamp(34px, 6vw, 42px);
+    }
+    .lead { font-size: 17px; }
+    .panel {
+      margin-top: 24px;
+      padding: 24px 24px 18px;
+      border-radius: 26px;
+    }
+    .field__label { font-size: 14px; }
+    .field__row {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .field__row input { flex: 1 1 auto; width: auto; }
+    .btn--go {
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 132px;
+    }
+    .field__hint { font-size: 13.5px; margin-top: 14px; }
+  }
+
+  @media (min-width: 760px) {
+    .lights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+
+  /* PC: 카드·결과·비교 뷰 여백과 타이포 조정 */
+  @media (min-width: 1024px) {
+    .hero { padding: 52px 0 10px; }
+    .hero h1 { font-size: 42px; margin: 18px 0 14px; }
+    .lead { font-size: 18px; }
+    .panel { padding: 28px 28px 22px; }
+    .field__row input {
+      min-height: 56px;
+      height: 56px;
+      padding: 0 18px;
+      font-size: 18px;
+    }
+    .btn--go {
+      min-height: 52px;
+      height: 56px;
+      min-width: 148px;
+      padding: 0 26px;
+      font-size: 17.5px;
+    }
+    .field__hint { font-size: 14px; }
+    .status { font-size: 14.5px; padding: 13px 16px; }
+    .verdict { padding: 26px 28px 24px; }
+    .verdict__big { font-size: 26px; }
+    .verdict__big strong { font-size: 52px; }
+    .verdict__line { font-size: 15.5px; }
+    .verdict__url { font-size: 13px; }
+    .light { padding: 16px 18px; }
+    .light__label { font-size: 19px; }
+    .light__desc { font-size: 14px; }
+    .more summary, .paste summary { padding: 16px 20px; font-size: 15px; }
+    .more__body { padding: 0 20px 14px; }
+    .paste__body { padding: 0 20px 20px; }
+    .paste__lead { font-size: 14px; }
+    .paste__how { font-size: 13.5px; }
+    .paste__guide { font-size: 13.5px; }
+    .paste__field textarea { font-size: 14px; }
+    .more-item__fix { font-size: 14px; }
+    .more-item__found { font-size: 13.5px; }
+    .compare { margin-top: 34px; }
+    .compare__title { font-size: 25px; }
+    .compare__sub { font-size: 14.5px; }
+    .eye { padding: 18px; }
+    .eye__title { font-size: 20px; }
+    .eye__cap { font-size: 13.5px; }
+    .eye__frame iframe { height: 560px; }
+    .site-foot { padding: 10px 20px 44px; font-size: 13px; }
+  }
 
   @media (max-width: 899px) {
     .compare[data-view="human"] .eye--ai { display: none; }
@@ -562,6 +660,9 @@
     .seg { display: none; }
     .eyes { grid-template-columns: 1fr 1fr; align-items: start; }
     .eye__frame iframe { height: 520px; }
+  }
+  @media (min-width: 1024px) {
+    .eye__frame iframe { height: 560px; }
   }
 </style>
 </head>
@@ -577,8 +678,8 @@
 <main class="wrap">
   <section class="hero">
     <p class="kicker">무료 AEO·GEO 진단</p>
-    <h1>우리 홈페이지, <span class="hl">AI도</span> 읽을 수 있나요?</h1>
-    <p class="lead">홈페이지 주소 하나만 넣으면, AI가 읽는 6가지를 <strong>✅ / ❌</strong>로 바로 알려 드려요.</p>
+    <h1>우리 홈페이지, <span class="h1__sub"><span class="hl">AI도</span> 읽을 수 있나요?</span></h1>
+    <p class="lead">홈페이지 주소 하나만 넣으면, AI가 읽는 6가지를 <strong class="nowrap">✅ / ❌로</strong> 바로 알려 드려요.</p>
   </section>
 
   <section class="panel" aria-label="주소 입력">
