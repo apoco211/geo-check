@@ -10,24 +10,28 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | 진단기 본체 (화면 + 진단 엔진 + Apps Script 호출). **기본 진입점** |
+| `index.html` | 진단기 화면(얇은 클라이언트). 주소를 진단 서버(v2 엔진)로 보내 받은 결과를 그립니다. **6가지 신호 진단 규칙·점수 계산은 이 파일에 없습니다.** **기본 진입점** |
 | `geo-check.html` | 옛 주소(`…/geo-check.html`)로 들어와도 첫 화면(`./`)으로 넘겨주는 리다이렉트 |
 | `manifest.json` | 홈 화면 추가(PWA) 매니페스트 — `id: "./"`, `start_url: "./index.html"`, `scope: "./"` |
 | `assets/geo-check-apple-touch-180.png` | iOS 홈 화면 아이콘 (180×180) |
 | `assets/geo-check-icon-192.png` · `geo-check-icon-512.png` | PWA 아이콘 (192×192 / 512×512, 모서리 풀블리드) |
 | `assets/favicon*` · `logo-mark-128.webp` · `og-image.png` | 파비콘·헤더 로고·공유 미리보기 이미지 |
 | `samples/geo-twin/` | Before/After 비교 예시 페이지 (`before.html`, `after.html`, `twin.css`, `cafe-hero.svg`, robots/llms 텍스트) |
-| `apps-script/geo-check.gs` | 무료 조회용 Google Apps Script 웹 앱 소스 (참고용) |
+| `apps-script/geo-check.gs` | 구버전 v1 조회 중계 소스 (호환용 기록). 진단 엔진 v2(`Code.gs`)는 비공개로 두며 이 공개 레포에 넣지 않습니다 |
 
 ## 진단 동작 방식
 
-1. `index.html` 상단 `CONFIG.APPS_SCRIPT_ENDPOINT`에 연결된 Apps Script 웹 앱으로 대상 페이지의 HTML · `robots.txt` · `llms.txt`를 가져옵니다.
-2. Apps Script 응답이 없거나 실패하면 브라우저 직접 조회 → 무료 CORS 우회로 순으로 자동 전환합니다.
-3. 모든 계산은 브라우저 안에서 이뤄지며 입력한 주소를 저장하지 않습니다.
+1. `index.html` 상단 `CONFIG.API_ENDPOINT`(Google Apps Script 웹 앱)로 `?v=2&url=<대상 주소>`를 요청합니다. CORS가 막히면 같은 주소에 `callback=…`을 붙여 JSONP로 한 번 더 시도합니다.
+2. 비공개 진단 백엔드(v2 엔진)가 대상 페이지의 HTML · `robots.txt` · `llms.txt`를 가져와 6가지 신호와 AI 눈 데이터를 계산해 JSON으로 돌려줍니다.
+3. 화면은 받은 결과를 표시만 합니다. 완전히 같은 계산이 방화벽 등으로 주소로 안 열리면, 화면 아래 「화면 소스 직접 붙여넣기」에 넣은 HTML · robots · llms를 같은 백엔드로 POST(`?v=2`)해 진단합니다.
+4. 입력한 주소는 저장하지 않습니다(같은 주소 8분 캐시만).
 
-### Apps Script 백엔드
+### 진단 백엔드(비공개)
 
-`apps-script/geo-check.gs` 머리말의 안내대로 새 Apps Script 프로젝트에 붙여넣고 **웹 앱(실행: 나 / 액세스: 모든 사용자)** 으로 배포한 뒤, 나온 `/exec` 주소를 `index.html`의 `CONFIG.APPS_SCRIPT_ENDPOINT`에 넣으면 됩니다. 주소 끝에 `?endpoint=https://script.google.com/macros/s/.../exec` 를 붙여 임시로 바꿔 열 수도 있습니다.
+- 공개 레포에는 진단 규칙(6가지 신호 임계값·robots/JSON-LD/FAQ 판별식 등)을 두지 않습니다. 서버 쪽 진단 엔진 `Code.gs`는 **비공개**로 보관하고, Google Apps Script 웹 앱(실행: 나 / 액세스: 모든 사용자)의 같은 `/exec` 주소에 배포합니다.
+- **배포 순서(라이브 주소 안 깨지게)**: ① Apps Script 기존 프로젝트에 비공개 `Code.gs`를 붙여넣고 새 버전 배포 → ② 이 화면(`index.html`) 배포. `v` 파라미터가 없으면 백엔드가 기존 v1 응답을 그대로 돌려주므로, ①만 먼저 해도 기존 라이브 페이지는 그대로 동작합니다.
+- 백엔드가 아직 v2 스키마를 돌려주지 않으면 화면은 계산을 흉내 내지 않고 「진단 엔진 업데이트 준비 중」 안내만 보여 줍니다.
+- 주소 끝에 `?endpoint=https://script.google.com/macros/s/.../exec` 를 붙여 임시로 다른 백엔드를 쓸 수도 있습니다.
 
 ## 로컬에서 확인
 
