@@ -787,7 +787,7 @@
 
 <footer class="site-foot">
   <p>빌더스튜디오랩 · 무료로 열어 둔 AEO·GEO 진단 도구</p>
-  <p>공개된 페이지만 읽어 브라우저 안에서 계산해요. 입력한 주소는 저장하지 않아요.</p>
+  <p>공개된 페이지만 읽어 진단 서버에서 확인해요. 입력한 주소는 저장하지 않아요.</p>
 </footer>
 
 <noscript>
@@ -799,781 +799,30 @@
   'use strict';
 
   /* ======================================================================
-     설정
-     - APPS_SCRIPT_ENDPOINT: 무료 Google Apps Script 백엔드(apps-script/geo-check.gs)를
-       배포한 뒤 그 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 넣으면
-       1순위로 사용합니다. 비어 있으면 자동으로 건너뛰고 브라우저에서 직접 가져옵니다.
-       주소 끝에 ?endpoint=https://... 를 붙여 임시로 지정할 수도 있어요.
-     - PROXIES: 직접 조회가 막힌 외부 사이트를 위해 무료 우회로를 동시에 시도합니다.
+     설정 — 얇은 화면(thin client)
+     - 6가지 신호 진단 규칙과 AI 눈 판별은 모두 비공개 진단 백엔드에서 계산합니다.
+       이 파일에는 진단 규칙이 없고, 주소를 백엔드로 보내 결과(JSON)를 그려 주기만 해요.
+     - API_ENDPOINT: Google Apps Script 웹 앱 주소. ?v=2 로 호출합니다.
+       주소 끝에 ?endpoint=https://... 를 붙여 임시로 다른 백엔드를 쓸 수도 있어요.
+     - API_VERSION: 진단 엔진 버전. 백엔드를 먼저 새 버전으로 배포한 뒤 이 화면을 올립니다.
+     - REQUIRE_BACKEND_V2: true — 백엔드가 아직 v2 스키마를 돌려주지 않으면
+       (새 엔진이 배포되기 전이면) 브라우저에서 계산하지 않고 "업데이트 준비 중" 안내만 보여 줍니다.
      ====================================================================== */
   var CONFIG = {
-    // 2026-12-29 1회 배포한 geo-check.gs 웹 앱 (실행: 나 / 액세스: 모든 사용자)
-    APPS_SCRIPT_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzhpegDCqkMy6DYTWqAs1NVhyjRyh5sQf01HFjPvRfs7WkPXTaK3yQ1NSrYqZsgZkE2/exec',
-    BSL_URL: 'https://apoco211.github.io/builder-studio-lab/',
-    DIRECT_TIMEOUT: 6000,
-    PROXY_TIMEOUT: 8000,
-    ENDPOINT_TIMEOUT: 15000,
-    PROXIES: [
-      function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
-      function (u) { return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); },
-      function (u) { return 'https://cors.eu.org/' + u; }
-    ]
+    // 2026-12-29 1회 배포한 geo-check 웹 앱 (실행: 나 / 액세스: 모든 사용자)
+    API_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzhpegDCqkMy6DYTWqAs1NVhyjRyh5sQf01HFjPvRfs7WkPXTaK3yQ1NSrYqZsgZkE2/exec',
+    API_VERSION: '2',
+    REQUIRE_BACKEND_V2: true,
+    API_TIMEOUT: 20000,
+    BSL_URL: 'https://apoco211.github.io/builder-studio-lab/'
   };
 
   /* ======================================================================
-     GEO-ENGINE-START
-     초간단 AEO·GEO 진단 엔진 (DOM에 의존하지 않는 순수 함수 모음)
-     - 입력: { url, html:{available,exists,text}, robots:{...}, llms:{...} }
-     - 출력: { url, okCount, signals[6], ai{...} }
-     ====================================================================== */
-  var BOTS = [
-    { name: 'GPTBot', who: 'OpenAI' },
-    { name: 'OAI-SearchBot', who: 'ChatGPT 검색' },
-    { name: 'ChatGPT-User', who: 'ChatGPT 방문' },
-    { name: 'PerplexityBot', who: 'Perplexity' },
-    { name: 'ClaudeBot', who: 'Claude' },
-    { name: 'Google-Extended', who: 'Gemini·구글 AI' }
-  ];
-
-  var BIZ_TYPES = [
-    'LocalBusiness', 'CafeOrCoffeeShop', 'CoffeeShop', 'Restaurant', 'Bakery', 'BeautySalon',
-    'HairSalon', 'NailSalon', 'Store', 'MedicalBusiness', 'MedicalClinic', 'Hospital', 'Dentist',
-    'Pharmacy', 'ProfessionalService', 'Organization', 'OnlineStore', 'FoodEstablishment',
-    'AutoRepair', 'RealEstateAgent', 'ExerciseGym', 'PetStore', 'BookStore', 'Florist',
-    'TravelAgency', 'FinancialService', 'LegalService', 'AccountingService',
-    'HomeAndConstructionBusiness', 'Corporation'
-  ];
-
-  var TYPE_KO = {
-    LocalBusiness: '동네 가게', CafeOrCoffeeShop: '카페', CoffeeShop: '카페', Restaurant: '음식점',
-    Bakery: '베이커리', BeautySalon: '미용실', HairSalon: '미용실', NailSalon: '네일숍', Store: '매장',
-    MedicalBusiness: '의료기관', MedicalClinic: '의원', Hospital: '병원', Dentist: '치과',
-    Pharmacy: '약국', ProfessionalService: '전문 서비스', Organization: '단체·기업',
-    OnlineStore: '온라인 매장', FoodEstablishment: '음식점', AutoRepair: '정비소',
-    RealEstateAgent: '부동산', ExerciseGym: '운동 시설', PetStore: '반려동물 용품점',
-    BookStore: '서점', Florist: '꽃집', TravelAgency: '여행사', FinancialService: '금융 서비스',
-    LegalService: '법률 서비스', AccountingService: '회계 서비스',
-    HomeAndConstructionBusiness: '집·시공', Corporation: '기업'
-  };
-
-  var TYPE_WORDS = [
-    ['카페', '카페'], ['커피', '카페'], ['미용실', '미용실'], ['헤어', '미용실'], ['네일', '네일숍'],
-    ['식당', '음식점'], ['맛집', '음식점'], ['베이커리', '베이커리'], ['빵집', '베이커리'],
-    ['병원', '병원'], ['의원', '의원'], ['약국', '약국'], ['꽃집', '꽃집'], ['서점', '서점'], ['스튜디오', '스튜디오']
-  ];
-
-  var MIN_BODY_CHARS = 150;
-  var MIN_LLMS_CHARS = 80;
-
-  function clip(s, n) {
-    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-    if (s.length <= n) return s;
-    return s.slice(0, Math.max(0, n - 1)) + '…';
-  }
-
-  function fmtNum(n) {
-    n = Number(n) || 0;
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-
-  function uniq(arr) {
-    var out = [];
-    for (var i = 0; i < arr.length; i++) if (arr[i] && out.indexOf(arr[i]) < 0) out.push(arr[i]);
-    return out;
-  }
-
-  function parseAttrs(tag) {
-    var attrs = {};
-    var re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
-    var m;
-    while ((m = re.exec(tag)) !== null) {
-      var v = m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : m[5]);
-      attrs[m[1].toLowerCase()] = v == null ? '' : v;
-    }
-    return attrs;
-  }
-
-  function decodeEntities(s) {
-    return String(s || '')
-      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ')
-      .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(Number(n)); });
-  }
-
-  /* ── 글자 읽기 (태그·이미지·스크립트를 걷어내기) ─────────────── */
-  function stripCodeBlocks(html) {
-    return String(html || '')
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
-      .replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, ' ')
-      .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, ' ');
-  }
-
-  function htmlToText(html) {
-    var s = stripCodeBlocks(html);
-    s = s.replace(/<\/(p|div|section|article|main|header|footer|nav|li|ul|ol|h[1-6]|tr|table|dl|dt|dd|blockquote|details|summary)\s*>/gi, '\n');
-    s = s.replace(/<br\s*\/?>/gi, '\n');
-    s = s.replace(/<[^>]+>/g, ' ');
-    s = decodeEntities(s);
-    var lines = s.split(/\r?\n/);
-    var out = [];
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/[ \t\u00a0]+/g, ' ').trim();
-      if (line) out.push(line);
-    }
-    return out.join('\n');
-  }
-
-  function extractHeadings(html) {
-    var s = stripCodeBlocks(html);
-    var out = [];
-    var re = /<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
-    var m;
-    while ((m = re.exec(s)) !== null) {
-      var t = decodeEntities(String(m[2]).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-      if (t) out.push({ level: Number(m[1]), text: clip(t, 80) });
-      if (out.length >= 40) break;
-    }
-    return out;
-  }
-
-  function countBlocks(html) {
-    var s = stripCodeBlocks(html);
-    var m = s.match(/<(p|li|h[1-3]|blockquote|dd|td)\b/gi);
-    return m ? m.length : 0;
-  }
-
-  function extractHead(html) {
-    var s = String(html || '');
-    var head = s;
-    var hm = s.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
-    if (hm) head = hm[1];
-    var out = { title: '', desc: '', siteName: '', ogTitle: '', canonical: '' };
-    var tm = head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-    if (tm) out.title = decodeEntities(String(tm[1]).replace(/\s+/g, ' ')).trim();
-    var metas = [];
-    var mm;
-    var mre = /<meta\b[^>]*>/gi;
-    while ((mm = mre.exec(head)) !== null) metas.push(parseAttrs(mm[0]));
-    for (var i = 0; i < metas.length; i++) {
-      var a = metas[i];
-      var key = String(a.name || a.property || '').toLowerCase();
-      if (key === 'description' && a.content && !out.desc) out.desc = String(a.content).trim();
-      if (key === 'og:site_name' && a.content && !out.siteName) out.siteName = String(a.content).trim();
-      if (key === 'og:title' && a.content && !out.ogTitle) out.ogTitle = String(a.content).trim();
-    }
-    var lm;
-    var lre = /<link\b[^>]*>/gi;
-    while ((lm = lre.exec(head)) !== null) {
-      var la = parseAttrs(lm[0]);
-      var rels = String(la.rel || '').toLowerCase().split(/\s+/);
-      if (rels.indexOf('canonical') >= 0 && la.href) { out.canonical = String(la.href).trim(); break; }
-    }
-    return out;
-  }
-
-  /* ── robots.txt ────────────────────────────────────────────── */
-  function parseRobots(text) {
-    var groups = [];
-    var current = null;
-    var lastWasAgent = false;
-    var lines = String(text || '').split(/\r?\n/);
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/#.*$/, '').trim();
-      if (!line) continue;
-      var m = line.match(/^([A-Za-z-]+)\s*:\s*(.*)$/);
-      if (!m) continue;
-      var field = m[1].toLowerCase();
-      var value = m[2].trim();
-      if (field === 'user-agent') {
-        if (!current || !lastWasAgent) {
-          current = { agents: [], rules: [] };
-          groups.push(current);
-        }
-        current.agents.push(value.toLowerCase());
-        lastWasAgent = true;
-      } else if (field === 'allow' || field === 'disallow') {
-        if (!current) continue;
-        current.rules.push({ type: field, path: value });
-        lastWasAgent = false;
-      } else {
-        lastWasAgent = false;
-      }
-    }
-    return groups;
-  }
-
-  function combineGroups(list) {
-    if (!list.length) return 'none';
-    var allow = -1;
-    var disallow = -1;
-    for (var i = 0; i < list.length; i++) {
-      var rules = list[i].rules;
-      for (var j = 0; j < rules.length; j++) {
-        var r = rules[j];
-        var p = String(r.path || '').trim();
-        var len = -1;
-        if (p === '') len = 0;
-        else if (p === '/' || p === '/*' || p === '/$') len = 1;
-        if (len < 0) continue;
-        if (r.type === 'allow') { if (len > allow) allow = len; }
-        else { if (len > disallow) disallow = len; }
-      }
-    }
-    if (allow < 0 && disallow < 0) return 'none';
-    return allow >= disallow ? 'allow' : 'block';
-  }
-
-  function botRule(groups, name) {
-    var low = String(name).toLowerCase();
-    var specific = [];
-    var wildcard = [];
-    for (var i = 0; i < groups.length; i++) {
-      var g = groups[i];
-      var hasBot = false;
-      var hasStar = false;
-      for (var j = 0; j < g.agents.length; j++) {
-        if (g.agents[j] === low) hasBot = true;
-        if (g.agents[j] === '*') hasStar = true;
-      }
-      if (hasBot) specific.push(g);
-      if (hasStar) wildcard.push(g);
-    }
-    var s = combineGroups(specific);
-    if (s === 'allow') return 'explicit';
-    if (s === 'block') return 'blocked';
-    var w = combineGroups(wildcard);
-    if (w === 'allow') return 'wildcard';
-    if (w === 'block') return 'blocked';
-    return 'default';
-  }
-
-  var BOT_STATE_TEXT = {
-    explicit: '직접 허용(Allow: /)',
-    wildcard: '전체 허용(*)',
-    default: '규칙 없음',
-    blocked: '막힘(Disallow: /)'
-  };
-
-  function evalRobotsRes(res) {
-    var out = {
-      available: !!(res && res.available !== false), exists: false, ok: false,
-      per: [], explicit: 0, blocked: 0, wildcard: false, blockedNames: []
-    };
-    if (!out.available) return out;
-    var t = String((res && res.text) || '').trim();
-    if (!res || !res.exists || !t) return out;
-    out.exists = true;
-    var groups = parseRobots(t);
-    for (var i = 0; i < BOTS.length; i++) {
-      var st = botRule(groups, BOTS[i].name);
-      out.per.push({ name: BOTS[i].name, state: st, text: BOT_STATE_TEXT[st] });
-      if (st === 'explicit') out.explicit++;
-      else if (st === 'blocked') { out.blocked++; out.blockedNames.push(BOTS[i].name); }
-      else if (st === 'wildcard') out.wildcard = true;
-    }
-    out.ok = out.blocked === 0 && (out.explicit >= 4 || out.wildcard === true);
-    return out;
-  }
-
-  /* ── llms.txt ──────────────────────────────────────────────── */
-  function evalLlmsRes(res) {
-    var out = { available: !!(res && res.available !== false), exists: false, ok: false, len: 0, title: '', quote: '', sections: [] };
-    if (!out.available) return out;
-    var t = String((res && res.text) || '').trim();
-    if (!res || !res.exists || !t) return out;
-    out.exists = true;
-    out.len = t.length;
-    var lines = t.split(/\r?\n/);
-    var i;
-    for (i = 0; i < lines.length; i++) {
-      if (/^#\s+\S/.test(lines[i])) { out.title = lines[i].replace(/^#\s+/, '').trim(); break; }
-    }
-    for (i = 0; i < lines.length; i++) {
-      if (/^\s*>\s*\S/.test(lines[i])) { out.quote = clip(lines[i].replace(/^\s*>\s*/, ''), 120); break; }
-    }
-    for (i = 0; i < lines.length; i++) {
-      var m = lines[i].match(/^##\s+(.+)$/);
-      if (m) out.sections.push(clip(m[1].trim(), 30));
-    }
-    out.ok = out.len >= MIN_LLMS_CHARS && !!out.title;
-    return out;
-  }
-
-  /* ── JSON-LD (Schema.org) ──────────────────────────────────── */
-  function scanLdJsonBlocks(s) {
-    var out = [];
-    var src = String(s || '');
-    var low = src.toLowerCase();
-    var pos = 0;
-    while (pos < low.length) {
-      var start = low.indexOf('<script', pos);
-      if (start < 0) break;
-      var openEnd = low.indexOf('>', start);
-      if (openEnd < 0) break;
-      var closing = low.indexOf('</script', openEnd);
-      if (closing < 0) break;
-      var openTag = low.slice(start, openEnd + 1);
-      if (/application\/ld\+json/i.test(openTag)) out.push(src.slice(openEnd + 1, closing));
-      pos = closing + 8;
-    }
-    return out;
-  }
-
-  function parseJsonLd(html) {
-    var out = { blocks: 0, errors: 0, types: [], sameAs: [], nodes: [] };
-    var raws = scanLdJsonBlocks(String(html || ''));
-    var seen = {};
-    function addType(v) {
-      if (typeof v === 'string' && v && !seen[v]) { seen[v] = true; out.types.push(v); }
-    }
-    function pushSame(v) {
-      v = String(v).trim();
-      if (v && out.sameAs.indexOf(v) < 0) out.sameAs.push(v);
-    }
-    function walk(node) {
-      if (!node || typeof node !== 'object') return;
-      if (Array.isArray(node)) {
-        for (var i = 0; i < node.length; i++) walk(node[i]);
-        return;
-      }
-      var typed = false;
-      if (node['@type']) {
-        typed = true;
-        if (Array.isArray(node['@type'])) {
-          for (var j = 0; j < node['@type'].length; j++) addType(node['@type'][j]);
-        } else addType(node['@type']);
-      }
-      if (node.sameAs) {
-        if (Array.isArray(node.sameAs)) for (var k = 0; k < node.sameAs.length; k++) pushSame(node.sameAs[k]);
-        else pushSame(node.sameAs);
-      }
-      if (typed) out.nodes.push(node);
-      for (var key in node) {
-        if (!Object.prototype.hasOwnProperty.call(node, key)) continue;
-        if (key === 'sameAs' || key === '@type') continue;
-        walk(node[key]);
-      }
-    }
-    for (var i = 0; i < raws.length; i++) {
-      out.blocks++;
-      var raw = raws[i].trim().replace(/^<!--[\s\S]*?-->\s*/, '');
-      if (!raw) { out.errors++; continue; }
-      try { walk(JSON.parse(raw)); } catch (e) { out.errors++; }
-    }
-    return out;
-  }
-
-  function typesOf(node) {
-    var t = node && node['@type'];
-    if (!t) return [];
-    return Array.isArray(t) ? t : [t];
-  }
-
-  function formatAddress(addr) {
-    if (!addr) return '';
-    if (typeof addr === 'string') return addr.trim();
-    if (Array.isArray(addr)) {
-      for (var i = 0; i < addr.length; i++) { var f = formatAddress(addr[i]); if (f) return f; }
-      return '';
-    }
-    if (typeof addr === 'object') {
-      var parts = [];
-      if (addr.addressRegion) parts.push(String(addr.addressRegion));
-      if (addr.addressLocality) parts.push(String(addr.addressLocality));
-      if (addr.streetAddress) parts.push(String(addr.streetAddress));
-      return clip(parts.join(' '), 60);
-    }
-    return '';
-  }
-
-  function formatArea(area) {
-    if (!area) return '';
-    if (typeof area === 'string') {
-      if (/^KR$/i.test(area.trim())) return '대한민국';
-      return area.trim();
-    }
-    if (Array.isArray(area)) {
-      for (var i = 0; i < area.length; i++) { var f = formatArea(area[i]); if (f) return f; }
-      return '';
-    }
-    if (typeof area === 'object') {
-      if (area.name) return String(area.name);
-      if (area.address) return formatAddress(area.address);
-    }
-    return '';
-  }
-
-  function formatHours(node) {
-    if (node.openingHours) {
-      var h = Array.isArray(node.openingHours) ? node.openingHours.join(' / ') : String(node.openingHours);
-      return clip(h.replace(/Mo-Su/g, '매일').replace(/(\d{2}:\d{2})-(\d{2}:\d{2})/g, '$1–$2'), 60);
-    }
-    var spec = node.openingHoursSpecification;
-    if (Array.isArray(spec) && spec.length) {
-      var out = [];
-      for (var i = 0; i < spec.length; i++) {
-        var s = spec[i];
-        if (!s) continue;
-        var days = s.dayOfWeek || '';
-        if (Array.isArray(days)) days = days.length >= 7 ? '매일' : days.map(function (d) { return String(d).replace(/^https?:\/\/schema\.org\//, '').slice(0, 2); }).join('·');
-        var t = [s.opens, s.closes].filter(Boolean).join('–');
-        out.push(((days ? days + ' ' : '') + t).trim());
-      }
-      return clip(out.join(' / '), 60);
-    }
-    return '';
-  }
-
-  function formatServiceType(v) {
-    if (!v) return '';
-    if (Array.isArray(v)) return v.join(' · ');
-    return String(v);
-  }
-
-  function findBizNode(ld) {
-    var best = null;
-    for (var i = 0; i < ld.nodes.length; i++) {
-      var n = ld.nodes[i];
-      var ts = typesOf(n);
-      for (var j = 0; j < ts.length; j++) {
-        if (BIZ_TYPES.indexOf(ts[j]) >= 0) {
-          if (!best || (n.name && !best.name)) best = n;
-        }
-      }
-    }
-    return best;
-  }
-
-  function collectOffers(ld) {
-    var out = [];
-    var seen = {};
-    for (var i = 0; i < ld.nodes.length; i++) {
-      var n = ld.nodes[i];
-      if (typesOf(n).indexOf('Offer') < 0) continue;
-      if (!n.name && n.price == null) continue;
-      var key = String(n.name || '') + '|' + String(n.price == null ? '' : n.price);
-      if (seen[key]) continue;
-      seen[key] = true;
-      out.push({ name: String(n.name || '').trim(), price: n.price == null ? '' : String(n.price), currency: String(n.priceCurrency || '') });
-    }
-    return out;
-  }
-
-  function formatPrice(p, cur) {
-    p = String(p == null ? '' : p).trim();
-    if (!p) return '';
-    if (/원|₩|\$|€|¥/.test(p)) return p;
-    var num = p.replace(/[^\d.]/g, '');
-    if (!num) return p;
-    if (!cur || /KRW|원/i.test(cur)) {
-      var n = Number(num);
-      if (!isNaN(n) && n > 0) return fmtNum(n) + '원';
-      return p;
-    }
-    return cur + ' ' + p;
-  }
-
-  function formatOffer(o) {
-    var pr = formatPrice(o.price, o.currency);
-    if (o.name && pr) return o.name + ' ' + pr;
-    return o.name || pr;
-  }
-
-  function findPriceLines(text) {
-    var lines = String(text || '').split('\n');
-    var out = [];
-    var seen = {};
-    for (var i = 0; i < lines.length; i++) {
-      if (/(\d{1,3}(?:,\d{3})+|\d+)\s*원/.test(lines[i])) {
-        var l = clip(lines[i], 70);
-        if (!seen[l]) { seen[l] = true; out.push(l); if (out.length >= 8) break; }
-      }
-    }
-    return out;
-  }
-
-  function collectFaqs(ld) {
-    var out = [];
-    var seen = {};
-    for (var i = 0; i < ld.nodes.length; i++) {
-      var n = ld.nodes[i];
-      if (typesOf(n).indexOf('FAQPage') < 0) continue;
-      var list = n.mainEntity;
-      if (!Array.isArray(list)) list = list ? [list] : [];
-      for (var j = 0; j < list.length; j++) {
-        var q = list[j];
-        if (!q) continue;
-        var question = typeof q.name === 'string' ? q.name.trim() : '';
-        var ans = q.acceptedAnswer || q.suggestedAnswer;
-        var answer = '';
-        if (ans) {
-          if (Array.isArray(ans)) answer = (ans[0] && ans[0].text) ? String(ans[0].text) : '';
-          else answer = String(ans.text || '');
-        }
-        if (question && !seen[question]) {
-          seen[question] = true;
-          out.push({ q: clip(question, 120), a: clip(answer, 240) });
-        }
-      }
-    }
-    return out;
-  }
-
-  function visibleFaq(text) {
-    var lines = String(text || '').split('\n');
-    var idx = -1;
-    for (var i = 0; i < lines.length; i++) {
-      if (/자주\s*묻는\s*질문|FAQ|Q\s*&\s*A|질문과\s*답/i.test(lines[i])) { idx = i; break; }
-    }
-    if (idx < 0) return { hasHeading: false, questions: [] };
-    var qs = [];
-    for (var j = idx + 1; j < lines.length && j < idx + 80; j++) {
-      var line = lines[j].trim();
-      if (/\?$/.test(line) || /^Q[.)]?\s+/.test(line)) qs.push(clip(line.replace(/^Q[.)]?\s*/, ''), 90));
-      if (qs.length >= 6) break;
-    }
-    return { hasHeading: true, questions: qs };
-  }
-
-  function cleanName(t) {
-    t = String(t || '').trim();
-    if (!t) return '';
-    var first = t.split(/\s+[—|\-:·]\s+|\s*\|\s*/)[0].trim();
-    return clip(first || t, 40);
-  }
-
-  function findAddressInText(text) {
-    var lines = String(text || '').split('\n');
-    var prov = /서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주/;
-    var suffix = /(동|읍|면|구|군|로|길)/;
-    for (var i = 0; i < lines.length; i++) {
-      if (prov.test(lines[i]) && suffix.test(lines[i])) return clip(lines[i], 40);
-    }
-    return '';
-  }
-
-  function bizInfo(ld, head, text) {
-    var node = findBizNode(ld);
-    var name = '', typeRaw = '', typeKo = '', location = '', hours = '', priceRange = '', serviceType = '';
-    var source = [];
-    if (node) {
-      if (typeof node.name === 'string') name = node.name.trim();
-      var ts = typesOf(node);
-      for (var i = 0; i < ts.length; i++) if (BIZ_TYPES.indexOf(ts[i]) >= 0) { typeRaw = ts[i]; break; }
-      location = formatAddress(node.address) || formatArea(node.areaServed);
-      hours = formatHours(node);
-      if (node.priceRange) priceRange = String(node.priceRange).trim();
-      serviceType = formatServiceType(node.serviceType);
-      if (name || typeRaw || location) source.push('구조화 데이터');
-    }
-    if (!name) {
-      var t = head.siteName || head.ogTitle || head.title;
-      if (t) { name = cleanName(t); if (name) source.push('페이지 제목'); }
-    }
-    if (!typeRaw) {
-      for (var w = 0; w < TYPE_WORDS.length; w++) {
-        if (text.indexOf(TYPE_WORDS[w][0]) >= 0) { typeKo = TYPE_WORDS[w][1]; source.push('글에서 확인'); break; }
-      }
-    }
-    if (!typeKo && typeRaw) typeKo = TYPE_KO[typeRaw] || typeRaw;
-    if (!location && text) {
-      var loc = findAddressInText(text);
-      if (loc) { location = loc; source.push('글에서 확인'); }
-    }
-    return {
-      name: name, type: typeRaw, typeKo: typeKo, location: location, hours: hours,
-      priceRange: priceRange, serviceType: serviceType, source: uniq(source)
-    };
-  }
-
-  /* ── 종합: 신호등 6줄 + AI 눈 데이터 ────────────────────────── */
-  function analyze(input) {
-    input = input || {};
-    var url = String(input.url || '');
-    var htmlRes = input.html || { available: false, exists: false, text: null };
-    var hasHtml = !!(htmlRes.available !== false && htmlRes.exists && String(htmlRes.text || '').trim());
-    var html = hasHtml ? String(htmlRes.text) : '';
-    var text = html ? htmlToText(html) : '';
-    var textLen = text ? text.replace(/\s+/g, '').length : 0;
-    var headings = html ? extractHeadings(html) : [];
-    var head = html ? extractHead(html) : { title: '', desc: '', siteName: '', ogTitle: '', canonical: '' };
-    var paraCount = html ? countBlocks(html) : 0;
-    var ld = parseJsonLd(html);
-    var biz = bizInfo(ld, head, text);
-    var offers = collectOffers(ld);
-    var priceLines = findPriceLines(text);
-    var faqs = collectFaqs(ld);
-    var vfaq = visibleFaq(text);
-    var llms = evalLlmsRes(input.llms);
-    var bots = evalRobotsRes(input.robots);
-
-    var signals = [];
-
-    /* ① AI가 읽을 본문 */
-    var okBody = textLen >= MIN_BODY_CHARS;
-    var descBody;
-    if (okBody) descBody = '읽을 글자 ' + fmtNum(textLen) + '자 · 문단 ' + fmtNum(paraCount) + '개 — AI가 읽을 수 있어요';
-    else if (textLen === 0) descBody = '읽을 글자 0자 — 화면을 스크립트로 그리면 AI는 빈 페이지를 봐요';
-    else descBody = '읽을 글자 ' + fmtNum(textLen) + '자뿐 — 본문이 부족해요';
-    signals.push({
-      key: 'body', no: '①', label: 'AI가 읽을 본문', ok: okBody, desc: descBody,
-      found: [
-        '읽을 글자: ' + fmtNum(textLen) + '자',
-        '소제목(h1~h3): ' + headings.length + '개',
-        '문단(p·li 등): ' + fmtNum(paraCount) + '개',
-        '기준: 스크립트·스타일·이미지를 걷어낸 HTML 글자 ' + fmtNum(MIN_BODY_CHARS) + '자 이상'
-      ],
-      fix: '제목·소개·메뉴·오시는 길 같은 내용을 이미지나 스크립트가 아니라 HTML 본문에 글자로 직접 적어 주세요.'
-    });
-
-    /* ② 상호·업종·위치 */
-    var missBiz = [];
-    if (!biz.name) missBiz.push('상호');
-    if (!biz.typeKo) missBiz.push('업종');
-    if (!biz.location) missBiz.push('위치');
-    var okBiz = missBiz.length === 0;
-    signals.push({
-      key: 'biz', no: '②', label: '상호·업종·위치', ok: okBiz,
-      desc: okBiz
-        ? '상호 ' + clip(biz.name, 18) + ' · ' + biz.typeKo + ' · ' + clip(biz.location, 24)
-        : missBiz.join('·') + ' — AI가 알 수 없어요',
-      found: [
-        biz.name ? '상호: ' + biz.name : '상호: 없음',
-        biz.typeKo ? ('업종: ' + biz.typeKo + (biz.type ? ' (' + biz.type + ')' : '')) : '업종: 없음',
-        biz.location ? '위치: ' + biz.location : '위치: 없음',
-        biz.hours ? '영업시간: ' + biz.hours : '영업시간: 없음',
-        biz.source.length ? '확인 경로: ' + biz.source.join(', ') : '확인 경로: 없음'
-      ],
-      fix: '가게 이름·업종(카페·미용실 등)·주소를 글자로 적고, 구조화 데이터(LocalBusiness)에도 함께 넣어 주세요.'
-    });
-
-    /* ③ 대표 가격/서비스 */
-    var okOffer = offers.length > 0 || !!biz.priceRange || priceLines.length > 0 || !!biz.serviceType;
-    var descOffer;
-    if (offers.length) descOffer = '대표 메뉴·서비스 ' + offers.length + '개 — ' + formatOffer(offers[0]) + (offers.length > 1 ? ' 외' : '');
-    else if (biz.priceRange) descOffer = '가격대 ' + biz.priceRange;
-    else if (priceLines.length) descOffer = '글에서 가격 확인 — ' + clip(priceLines[0], 32);
-    else if (biz.serviceType) descOffer = '서비스 목록 있음 — ' + clip(biz.serviceType, 28);
-    else descOffer = '무엇을 얼마에 파는지 AI가 알 수 없어요';
-    var foundOffer = [];
-    if (offers.length) {
-      for (var oi = 0; oi < offers.length && oi < 6; oi++) foundOffer.push('대표 메뉴·서비스: ' + formatOffer(offers[oi]));
-    }
-    if (biz.priceRange) foundOffer.push('가격대: ' + biz.priceRange);
-    if (biz.serviceType) foundOffer.push('서비스: ' + clip(biz.serviceType, 60));
-    if (!offers.length && priceLines.length) {
-      for (var pi = 0; pi < priceLines.length && pi < 4; pi++) foundOffer.push('글에서 본 가격: ' + priceLines[pi]);
-    }
-    if (!foundOffer.length) foundOffer.push('가격·메뉴 정보 없음');
-    signals.push({
-      key: 'offer', no: '③', label: '대표 가격/서비스', ok: okOffer, desc: descOffer,
-      found: foundOffer,
-      fix: '대표 메뉴나 서비스와 가격을 글자로 적고, 구조화 데이터에 가격대(priceRange)나 메뉴(Offer)를 함께 넣어 주세요.'
-    });
-
-    /* ④ 자주 묻는 질문(FAQ) */
-    var okFaq = faqs.length >= 2 || (vfaq.hasHeading && vfaq.questions.length >= 2);
-    var descFaq;
-    if (faqs.length) descFaq = '질문·답 ' + faqs.length + '쌍을 그대로 읽어요';
-    else if (vfaq.hasHeading && vfaq.questions.length >= 2) descFaq = '글에서 질문 ' + vfaq.questions.length + '개를 읽어요';
-    else descFaq = '자주 묻는 질문이 없어요';
-    var foundFaq = [];
-    if (faqs.length) {
-      foundFaq.push('FAQPage 구조화 데이터: 질문 ' + faqs.length + '쌍');
-      foundFaq.push('첫 질문: ' + faqs[0].q);
-    } else {
-      foundFaq.push('FAQPage 구조화 데이터 없음');
-    }
-    if (vfaq.hasHeading) foundFaq.push('글에 "자주 묻는 질문" 섹션 있음 (질문 ' + vfaq.questions.length + '개)');
-    else foundFaq.push('글에 자주 묻는 질문 섹션 없음');
-    signals.push({
-      key: 'faq', no: '④', label: '자주 묻는 질문(FAQ)', ok: okFaq, desc: descFaq,
-      found: foundFaq,
-      fix: '손님이 자주 묻는 질문과 답을 페이지 아래에 적고, FAQPage 구조화 데이터로도 넣어 주세요.'
-    });
-
-    /* ⑤ AI 안내서(llms.txt) */
-    var descLlms;
-    if (llms.ok) descLlms = 'AI 안내서 있음 · ' + (llms.title ? "'" + clip(llms.title, 14) + "' · " : '') + fmtNum(llms.len) + '자';
-    else if (!llms.available) descLlms = 'llms.txt를 확인하지 못했어요';
-    else if (!llms.exists) descLlms = 'AI 안내서(llms.txt)가 없어요';
-    else descLlms = 'llms.txt가 있지만 정리가 덜 됐어요 (' + fmtNum(llms.len) + '자' + (llms.title ? '' : ', # 제목 없음') + ')';
-    var foundLlms;
-    if (!llms.available) foundLlms = ['llms.txt를 확인하지 못했어요'];
-    else if (!llms.exists) foundLlms = ['llms.txt 없음 (404)'];
-    else {
-      foundLlms = [
-        'llms.txt 있음 · ' + fmtNum(llms.len) + '자',
-        llms.title ? '제목: ' + llms.title : '# 제목 없음',
-        llms.quote ? '한 줄 소개: ' + llms.quote : '한 줄 소개(>) 없음',
-        llms.sections.length ? ('섹션 ' + llms.sections.length + '개: ' + llms.sections.slice(0, 4).join(', ')) : '## 섹션 없음'
-      ];
-    }
-    signals.push({
-      key: 'llms', no: '⑤', label: 'AI 안내서(llms.txt)', ok: llms.ok, desc: descLlms,
-      found: foundLlms,
-      fix: '사이트 맨 위에 llms.txt를 만들고 "# 가게 이름", "> 한 줄 소개", "## 메뉴·가격·자주 묻는 질문" 순서로 정리해 주세요.'
-    });
-
-    /* ⑥ AI 검색 봇 허용(robots.txt) */
-    var descBots;
-    if (bots.ok) {
-      if (bots.explicit >= 6) descBots = 'AI 검색 봇 6종 모두 열려 있어요';
-      else if (bots.explicit >= 4) descBots = 'AI 검색 봇 ' + bots.explicit + '/6 직접 열림 — 들어올 수 있어요';
-      else descBots = '전체 허용(*) — AI 검색 봇이 들어올 수 있어요';
-    } else if (!bots.available) descBots = 'robots.txt를 확인하지 못했어요';
-    else if (!bots.exists) descBots = 'robots.txt가 없어요 — AI에게 열린 문 표시가 없어요';
-    else if (bots.blocked > 0) {
-      var bn = bots.blockedNames.slice(0, 3).join('·') + (bots.blockedNames.length > 3 ? ' 등' : '');
-      descBots = 'AI 검색 봇 ' + bots.blocked + '종이 막혀 있어요 (' + bn + ')';
-    } else descBots = 'AI 검색 봇을 열어 둔 표시가 없어요';
-    var foundBots = [];
-    if (!bots.available) foundBots.push('robots.txt를 확인하지 못했어요');
-    else if (!bots.exists) foundBots.push('robots.txt 없음 (404)');
-    else {
-      for (var bi = 0; bi < bots.per.length; bi++) foundBots.push(bots.per[bi].name + ': ' + bots.per[bi].text);
-    }
-    signals.push({
-      key: 'robots', no: '⑥', label: 'AI 검색 봇 허용(robots.txt)', ok: bots.ok, desc: descBots,
-      found: foundBots,
-      fix: 'robots.txt에서 GPTBot·OAI-SearchBot·ChatGPT-User·PerplexityBot·ClaudeBot·Google-Extended에게 "Allow: /"로 문을 열어 주세요.'
-    });
-
-    var okCount = 0;
-    for (var si = 0; si < signals.length; si++) if (signals[si].ok) okCount++;
-
-    return {
-      url: url,
-      okCount: okCount,
-      signals: signals,
-      ai: {
-        text: text,
-        textLen: textLen,
-        headings: headings,
-        paraCount: paraCount,
-        head: head,
-        ld: { blocks: ld.blocks, errors: ld.errors, types: ld.types, nodeCount: ld.nodes.length },
-        biz: biz,
-        offers: offers,
-        serviceType: biz.serviceType,
-        priceRange: biz.priceRange,
-        priceLines: priceLines,
-        faqs: faqs,
-        vfaq: vfaq,
-        llms: llms,
-        robots: bots
-      }
-    };
-  }
-  /* ======================================================================
-     GEO-ENGINE-END
-     ====================================================================== */
-
-  /* ======================================================================
-     가져오기 (1순위 Apps Script → 2순위 직접 fetch → 3순위 무료 우회로)
+     진단 서버 호출 (얇은 클라이언트)
+     - GET  API_ENDPOINT?v=2&url=<주소>  → v2 JSON (6가지 신호 + AI 눈 데이터)
+       CORS가 막히면 같은 주소에 callback=... 을 붙여 JSONP로 한 번 더 시도합니다.
+     - POST API_ENDPOINT?v=2 (본문 JSON: {url, html, robots, llms})
+       → 붙여넣은 소스 진단 (JSONP는 GET만 가능)
      ====================================================================== */
   function normalizeUrl(raw) {
     var s = String(raw || '').trim();
@@ -1604,83 +853,32 @@
     var t = splitBase(href);
     t.href = href;
     t.mode = 'generic';
-    var path;
+    t.robotsOverride = '';
+    t.llmsOverride = '';
+    var path = '';
     try { path = new URL(href).pathname; } catch (e) { path = ''; }
+    // 예시 페이지(geo-twin before/after)는 robots/llms 파일 이름이 달라서 주소를 따로 지정해요.
     if (/\/samples\/geo-twin\/before\.html$/.test(path)) {
       t.mode = 'twin-before';
-      t.files = { html: href, robots: t.baseDir + 'before-robots.txt', llms: null };
+      t.robotsOverride = t.baseDir + 'before-robots.txt';
     } else if (/\/samples\/geo-twin\/after\.html$/.test(path)) {
       t.mode = 'twin-after';
-      t.files = { html: href, robots: t.baseDir + 'after-robots.txt', llms: t.baseDir + 'after-llms.txt' };
-    } else {
-      t.files = { html: href, robots: t.baseDir + 'robots.txt', llms: t.baseDir + 'llms.txt' };
+      t.robotsOverride = t.baseDir + 'after-robots.txt';
+      t.llmsOverride = t.baseDir + 'after-llms.txt';
     }
     return t;
   }
 
-  function tryFetchText(url, timeoutMs) {
-    return new Promise(function (resolve) {
-      var done = false;
-      var ctrl = null;
-      var timer = null;
-      function finish(r) {
-        if (done) return;
-        done = true;
-        if (timer) clearTimeout(timer);
-        resolve(r);
-      }
-      try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
-      timer = setTimeout(function () {
-        if (ctrl) { try { ctrl.abort(); } catch (e2) {} }
-        finish({ ok: false, status: 0, error: 'timeout' });
-      }, timeoutMs);
-      var opts = { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' };
-      if (ctrl) opts.signal = ctrl.signal;
-      fetch(url, opts).then(function (res) {
-        var st = res.status;
-        if (st === 404 || st === 410) { finish({ ok: false, status: st, missing: true }); return; }
-        if (!res.ok) { finish({ ok: false, status: st }); return; }
-        return res.text().then(function (t) { finish({ ok: true, status: st, text: t }); });
-      }).catch(function (err) {
-        finish({ ok: false, status: 0, error: String((err && err.message) || err) });
-      });
-    });
+  function buildApiUrl(endpoint, target) {
+    var join = endpoint.indexOf('?') >= 0 ? '&' : '?';
+    var url = endpoint + join + 'v=' + encodeURIComponent(CONFIG.API_VERSION) +
+      '&url=' + encodeURIComponent(target.href);
+    if (target.robotsOverride) url += '&robots=' + encodeURIComponent(target.robotsOverride);
+    if (target.llmsOverride) url += '&llms=' + encodeURIComponent(target.llmsOverride);
+    return url;
   }
 
-  function firstResult(promises) {
-    return new Promise(function (resolve) {
-      var pending = promises.length;
-      var settled = false;
-      if (!pending) { resolve(null); return; }
-      promises.forEach(function (p) {
-        p.then(function (r) {
-          if (settled) return;
-          if (r && (r.ok || r.missing)) { settled = true; resolve(r); return; }
-          pending--;
-          if (pending === 0) resolve(null);
-        });
-      });
-    });
-  }
-
-  function fetchResource(url, label, log, allowProxy) {
-    return tryFetchText(url, CONFIG.DIRECT_TIMEOUT).then(function (d) {
-      if (d.ok) return { available: true, exists: true, text: d.text, via: 'direct', status: d.status };
-      if (d.missing) return { available: true, exists: false, text: null, via: 'direct', status: d.status };
-      if (!allowProxy) return { available: false, exists: false, text: null, via: 'none', status: d.status || 0 };
-      if (log) log(label + ' 직접 조회가 막혀 우회로를 시도하는 중…');
-      var attempts = CONFIG.PROXIES.map(function (build) {
-        return tryFetchText(build(url), CONFIG.PROXY_TIMEOUT);
-      });
-      return firstResult(attempts).then(function (p) {
-        if (p && p.ok) return { available: true, exists: true, text: p.text, via: 'proxy', status: p.status };
-        if (p && p.missing) return { available: true, exists: false, text: null, via: 'proxy', status: p.status };
-        return { available: false, exists: false, text: null, via: 'none', status: 0 };
-      });
-    });
-  }
-
-  function fetchViaEndpoint(endpoint, targetUrl) {
+  function fetchJson(url, timeoutMs) {
     return new Promise(function (resolve) {
       var done = false;
       var ctrl = null;
@@ -1690,128 +888,135 @@
       timer = setTimeout(function () {
         if (ctrl) { try { ctrl.abort(); } catch (e2) {} }
         finish(null);
-      }, CONFIG.ENDPOINT_TIMEOUT);
-      var join = endpoint.indexOf('?') >= 0 ? '&' : '?';
+      }, timeoutMs);
       var opts = { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' };
       if (ctrl) opts.signal = ctrl.signal;
-      fetch(endpoint + join + 'url=' + encodeURIComponent(targetUrl), opts).then(function (res) {
+      fetch(url, opts).then(function (res) {
         if (!res.ok) { finish(null); return; }
-        return res.json().then(function (data) {
-          // ok:false 여도 그대로 돌려줍니다 — 상태 코드(403 등)를 보고 방화벽 차단인지 판단해야 하기 때문이에요.
-          finish(data || null);
-        });
+        return res.json().then(function (data) { finish(data || null); });
       }).catch(function () { finish(null); });
     });
   }
 
-  /* ── 방화벽·차단 페이지 감지 ─────────────────────────────── */
-  // geo-check.gs(진단 서버)가 페이지를 받았을 때 돌아온 상태 코드/HTML을 보고
-  // "AI 봇 접근 차단 의심"인지 판단합니다. CORS로 브라우저가 못 받은 것과는 구분합니다.
-  var BLOCK_STATUSES = { 401: 1, 403: 1, 406: 1, 429: 1, 503: 1 };
-  var BLOCK_MARKERS = [
-    'just a moment...', 'checking your browser', 'cf-browser-verification', 'challenge-platform',
-    'cf-chl', '__cf_chl', 'attention required! | cloudflare', 'error 1020', 'error 1015',
-    'request unsuccessful. incapsula', 'incapsula incident', '_incapsula_resource',
-    'sucuri website firewall', 'captcha-delivery.com', 'px-captcha', 'please verify you are a human',
-    'verify you are human', 'prove that you are human', 'our systems have detected unusual traffic',
-    'access denied', 'request blocked', 'too many requests', '403 forbidden',
-    'bot verification', 'are you a robot', '자동화된 요청', '비정상적인 접근',
-    '자동등록방지', '보안절차를 거치고'
-  ];
-
-  function looksBlockedHtml(html) {
-    if (typeof html !== 'string' || html.length < 20) return false;
-    var titleM = html.match(/<title[^>]*>([\s\S]{0,200}?)<\/title>/i);
-    var title = titleM ? titleM[1].toLowerCase() : '';
-    // 큰 정상 페이지 본문에 우연히 'access denied' 같은 단어가 있어도 오탐하지 않도록,
-    // 짧은 페이지는 전체를, 큰 페이지는 앞부분(head)과 제목만 봅니다.
-    var scope = (html.length <= 8000 ? html : html.slice(0, 4000)).toLowerCase();
-    for (var i = 0; i < BLOCK_MARKERS.length; i++) {
-      if (scope.indexOf(BLOCK_MARKERS[i]) >= 0 || title.indexOf(BLOCK_MARKERS[i]) >= 0) return true;
-    }
-    return false;
-  }
-
-  function endpointBlockInfo(data, homeCode, html) {
-    if (homeCode && BLOCK_STATUSES[homeCode]) {
-      return { status: homeCode, why: 'HTTP ' + homeCode };
-    }
-    if (homeCode >= 200 && homeCode < 300 && looksBlockedHtml(html)) {
-      return { status: homeCode, why: '방화벽 확인 페이지' };
-    }
-    return null;
-  }
-
-  function pickEndpoint(text, code, forceExists) {
-    var has = typeof text === 'string' && text.trim().length > 0;
-    if (has) return { available: true, exists: true, text: String(text), via: 'apps-script', status: code || 200 };
-    if (forceExists && code >= 200 && code < 300) return { available: true, exists: true, text: '', via: 'apps-script', status: code };
-    if (code === 404 || code === 410) return { available: true, exists: false, text: null, via: 'apps-script', status: code };
-    if (code >= 200 && code < 300) return { available: true, exists: false, text: null, via: 'apps-script', status: code };
-    return { available: false, exists: false, text: null, via: 'apps-script', status: code || 0 };
-  }
-
-  function collectResources(target, endpoint, log) {
-    var out = { html: null, robots: null, llms: null };
-    var allowProxy = target.mode === 'generic';
-
-    function browserFetch() {
-      var p = [];
-      p.push(fetchResource(target.files.html, '페이지', log, allowProxy).then(function (r) { out.html = r; }));
-      if (target.files.robots) {
-        p.push(fetchResource(target.files.robots, 'robots.txt', log, allowProxy).then(function (r) { out.robots = r; }));
-      } else {
-        out.robots = { available: true, exists: false, text: null, via: 'sample', status: 404 };
+  /* CORS·네트워크 실패 시 JSONP(<script>)로 한 번 더 시도합니다. (GET 전용) */
+  var jsonpSeq = 0;
+  function fetchViaJsonp(apiUrl, timeoutMs) {
+    return new Promise(function (resolve) {
+      var cb = '__geoCheckJsonp' + (++jsonpSeq) + '_' + Math.floor(Math.random() * 1e6);
+      var script = document.createElement('script');
+      var timer = null;
+      var done = false;
+      function finish(v) {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        resolve(v || null);
       }
-      if (target.files.llms) {
-        p.push(fetchResource(target.files.llms, 'llms.txt', log, allowProxy).then(function (r) { out.llms = r; }));
-      } else {
-        out.llms = { available: true, exists: false, text: null, via: 'sample', status: 404 };
-      }
-      return Promise.all(p);
-    }
-
-    if (endpoint && target.mode === 'generic') {
-      log('백엔드로 가져오는 중…');
-      return fetchViaEndpoint(endpoint, target.href).then(function (data) {
-        if (!data) { log('백엔드 응답 없음 → 브라우저에서 직접 가져와요'); return browserFetch().then(function () { return out; }); }
-        if (data.busy) { log(data.error || '지금 진단 요청이 많아요'); return browserFetch().then(function () { return out; }); }
-        var st = data.statuses || {};
-        var homeCode = Number(st.homeHtml) || 0;
-        var homeText = typeof data.homeHtml === 'string' ? data.homeHtml : '';
-        var block = endpointBlockInfo(data, homeCode, homeText);
-        if (block) {
-          // 서버(Apps Script)는 연결됐고, 사이트 방화벽이 진단 서버를 막은 경우 — CORS 실패와 구분합니다.
-          out.blocked = block;
-          return out;
-        }
-        out.html = pickEndpoint(data.homeHtml, st.homeHtml, true);
-        out.robots = pickEndpoint(data.robotsTxt, st.robotsTxt, false);
-        out.llms = pickEndpoint(data.llmsTxt, st.llmsTxt, false);
-        if (out.html && out.html.exists) return out;
-        log('백엔드가 페이지를 가져오지 못했어요 → 브라우저에서 직접 가져와요');
-        out = { html: null, robots: null, llms: null };
-        return browserFetch().then(function () { return out; });
-      });
-    }
-
-    return browserFetch().then(function () {
-      if (target.mode !== 'generic') return out;
-      if (target.baseDir === target.rootDir) return out;
-      // 하위 폴더 주소에서 robots/llms가 404면 도메인 최상위에서 한 번 더 찾아봐요.
-      var retries = [];
-      if (out.robots && out.robots.available && !out.robots.exists) {
-        retries.push(fetchResource(target.rootDir + 'robots.txt', 'robots.txt', null, allowProxy).then(function (r) {
-          if (r.available && r.exists) out.robots = r;
-        }));
-      }
-      if (out.llms && out.llms.available && !out.llms.exists) {
-        retries.push(fetchResource(target.rootDir + 'llms.txt', 'llms.txt', null, allowProxy).then(function (r) {
-          if (r.available && r.exists) out.llms = r;
-        }));
-      }
-      return Promise.all(retries).then(function () { return out; });
+      window[cb] = function (data) { finish(data); };
+      timer = setTimeout(function () { finish(null); }, timeoutMs);
+      script.onerror = function () { finish(null); };
+      script.src = apiUrl + (apiUrl.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + encodeURIComponent(cb);
+      document.head.appendChild(script);
     });
+  }
+
+  function fetchScored(endpoint, target) {
+    var apiUrl = buildApiUrl(endpoint, target);
+    return fetchJson(apiUrl, CONFIG.API_TIMEOUT).then(function (data) {
+      if (data) return data;
+      return fetchViaJsonp(apiUrl, CONFIG.API_TIMEOUT);
+    });
+  }
+
+  function postPaste(endpoint, payload, timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var ctrl = null;
+      var timer = null;
+      function finish(v) { if (done) return; done = true; if (timer) clearTimeout(timer); resolve(v || null); }
+      try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+      timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e2) {} }
+        finish(null);
+      }, timeoutMs);
+      var join = endpoint.indexOf('?') >= 0 ? '&' : '?';
+      var url = endpoint + join + 'v=' + encodeURIComponent(CONFIG.API_VERSION);
+      var opts = {
+        method: 'POST', redirect: 'follow', cache: 'no-store', credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(url, opts).then(function (res) {
+        if (!res.ok) { finish(null); return; }
+        return res.json().then(function (data) { finish(data); }).catch(function () { finish(null); });
+      }).catch(function () { finish(null); });
+    });
+  }
+
+  function isV2(data) {
+    return !!(data && typeof data === 'object' && (data.v === 2 || data.v === '2') && Array.isArray(data.signals));
+  }
+
+  function toResult(data, fallbackUrl) {
+    var signals = Array.isArray(data.signals) ? data.signals : [];
+    var okCount = 0;
+    if (typeof data.okCount === 'number') okCount = data.okCount;
+    else for (var i = 0; i < signals.length; i++) if (signals[i] && signals[i].ok) okCount++;
+    return {
+      url: data.url || fallbackUrl || '',
+      okCount: okCount,
+      signals: signals,
+      ai: data.ai || {}
+    };
+  }
+
+  function apiEndpointFromQuery() {
+    var params = new URLSearchParams(location.search);
+    var endpoint = (params.get('endpoint') || CONFIG.API_ENDPOINT || '').trim();
+    if (!/^https?:\/\//i.test(endpoint)) return '';
+    return endpoint;
+  }
+
+  function showEngineNotice() {
+    // 백엔드가 아직 v2(서버 진단 엔진) 스키마를 돌려주지 않을 때 — 브라우저에서 계산하지 않고 안내만 합니다.
+    setStatus('진단 엔진 업데이트 준비 중이에요. 잠시 후 다시 시도해 주세요.', false, true);
+    if (window.console && console.warn) console.warn('geo-check: backend did not return v2 schema');
+  }
+
+  /* ── 화면 표시용 작은 도우미 (진단 규칙 아님) ─────────────────── */
+  function clip(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    if (s.length <= n) return s;
+    return s.slice(0, Math.max(0, n - 1)) + '…';
+  }
+
+  function fmtNum(n) {
+    n = Number(n) || 0;
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function formatPrice(p, cur) {
+    p = String(p == null ? '' : p).trim();
+    if (!p) return '';
+    if (/원|₩|\$|€|¥/.test(p)) return p;
+    var num = p.replace(/[^\d.]/g, '');
+    if (!num) return p;
+    if (!cur || /KRW|원/i.test(cur)) {
+      var n = Number(num);
+      if (!isNaN(n) && n > 0) return fmtNum(n) + '원';
+      return p;
+    }
+    return cur + ' ' + p;
+  }
+
+  function formatOffer(o) {
+    if (!o) return '';
+    var pr = formatPrice(o.price, o.currency);
+    if (o.name && pr) return o.name + ' ' + pr;
+    return o.name || pr;
   }
 
   /* ======================================================================
@@ -2090,7 +1295,12 @@
   function renderHuman(html, baseHref) {
     var frame = $('humanFrame');
     var note = $('humanNote');
-    lastHuman = { html: html, baseHref: baseHref };
+    lastHuman = { html: html || '', baseHref: baseHref };
+    if (!html) {
+      frame.removeAttribute('srcdoc');
+      note.textContent = '화면을 불러오지 못했어요.';
+      return;
+    }
     note.textContent = '불러오는 중…';
     frame.onload = function () {
       note.textContent = '실제 페이지 화면이에요. 화면 안에서 위아래로 넘겨 볼 수 있어요.';
@@ -2148,6 +1358,44 @@
     try { return (window.performance && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
   }
 
+  /* ── 서버 응답 처리 ───────────────────────────────────────── */
+  function handleScored(data, opts) {
+    opts = opts || {};
+    if (!data) {
+      setStatus('진단 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', false, true);
+      openPaste(true, true);
+      return;
+    }
+    if (data.busy) {
+      setStatus(data.error || '지금 진단 요청이 많아요. 1~2분 뒤 다시 시도해 주세요.', false, true);
+      return;
+    }
+    if (!isV2(data)) {
+      if (CONFIG.REQUIRE_BACKEND_V2) showEngineNotice();
+      else setStatus('진단 서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.', false, true);
+      return;
+    }
+    var bb = data.bot_blocks || {};
+    if (bb.blocked) {
+      // 서버(진단 백엔드)는 연결됐고, 대상 사이트 방화벽이 진단 서버를 막은 경우 — CORS 실패와 구분합니다.
+      showBlocked({ status: bb.status, why: bb.why || '' });
+      setStatus('진단 서버가 페이지를 받지 못했어요 — 방화벽이 막은 것 같아요. 아래에 소스를 붙여넣어 이어서 진단해 주세요', false, true);
+      openPaste(true, true);
+      return;
+    }
+    if (!data.ok) {
+      setStatus(data.error || '페이지를 가져오지 못했어요 — 아래 "화면 소스 직접 붙여넣기"로 이어서 해 보세요', false, true);
+      openPaste(true, true);
+      return;
+    }
+    var html = typeof data.homeHtml === 'string' && data.homeHtml ? data.homeHtml : (opts.html || '');
+    var result = toResult(data, opts.fallbackUrl || '');
+    var doneText = opts.doneText || '진단했어요';
+    if (opts.t0 != null) doneText = '진단 끝 · ' + ((nowMs() - opts.t0) / 1000).toFixed(2) + '초';
+    setStatus(doneText, false, false);
+    renderResult(result, html, opts.baseDir || '', opts.via || 'live');
+  }
+
   function runCheck(rawUrl) {
     if (running) return;
     var target = resolveTarget(rawUrl);
@@ -2159,36 +1407,19 @@
     $('urlError').textContent = '';
     $('pasteError').textContent = '';
     $('urlInput').value = target.href;
+    var endpoint = apiEndpointFromQuery();
+    if (!endpoint) {
+      $('urlError').textContent = '진단 서버 주소가 설정되지 않았어요.';
+      return;
+    }
     setRunning(true);
     clearResult();
-    setStatus('가져오는 중…', true, false);
-
-    var params = new URLSearchParams(location.search);
-    var endpoint = (params.get('endpoint') || CONFIG.APPS_SCRIPT_ENDPOINT || '').trim();
-    if (!/^https?:\/\//i.test(endpoint)) endpoint = '';
+    setStatus('진단 중…', true, false);
     var t0 = nowMs();
-
-    collectResources(target, endpoint, logStep).then(function (res) {
-      if (res && res.blocked) {
-        showBlocked(res.blocked);
-        setStatus('진단 서버가 페이지를 받지 못했어요 — 방화벽이 막은 것 같아요. 아래에 소스를 붙여넣어 이어서 진단해 주세요', false, true);
-        openPaste(true, true);
-        return;
-      }
-      var htmlOk = res.html && res.html.available !== false && res.html.exists && String(res.html.text || '').trim().length > 0;
-      if (!htmlOk) {
-        setStatus('페이지를 가져오지 못했어요 — 아래 "화면 소스 직접 붙여넣기"로 이어서 해 보세요', false, true);
-        openPaste(true, true);
-        return;
-      }
-      var html = String(res.html.text);
-      var result = analyze({ url: target.href, html: res.html, robots: res.robots, llms: res.llms });
-      var sec = (nowMs() - t0) / 1000;
-      setStatus('진단 끝 · ' + sec.toFixed(2) + '초', false, false);
-      renderResult(result, html, target.baseDir);
-    }).catch(function (err) {
-      setStatus('진단 중 문제가 생겼어요. 다시 해 보거나 아래 붙여넣기로 진단해 주세요.', false, true);
-      openPaste(true, true);
+    fetchScored(endpoint, target).then(function (data) {
+      handleScored(data, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0 });
+    }).catch(function () {
+      handleScored(null, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0 });
     }).then(function () {
       setRunning(false);
     });
@@ -2213,19 +1444,26 @@
     var llms = $('pasteLlms').value.trim();
     var href = normalizeUrl($('urlInput').value) || (location.origin + location.pathname);
     var baseHref = location.origin + location.pathname.replace(/[^/]*$/, '');
-    var input = {
-      url: href,
-      html: { available: true, exists: true, text: html, via: 'paste' },
-      robots: robots ? { available: true, exists: true, text: robots, via: 'paste' } : { available: false, exists: false, text: null, via: 'none' },
-      llms: llms ? { available: true, exists: true, text: llms, via: 'paste' } : { available: false, exists: false, text: null, via: 'none' }
-    };
-    try {
-      var result = analyze(input);
-      setStatus('붙여넣은 내용으로 진단했어요', false, false);
-      renderResult(result, html, baseHref, 'paste');
-    } catch (err) {
-      $('pasteError').textContent = '진단 중 문제가 생겼어요: ' + String((err && err.message) || err);
+    var endpoint = apiEndpointFromQuery();
+    if (!endpoint) {
+      $('pasteError').textContent = '진단 서버 주소가 설정되지 않았어요.';
+      return;
     }
+    setRunning(true);
+    setStatus('붙여넣은 내용을 진단하는 중…', true, false);
+    postPaste(endpoint, { url: href, html: html, robots: robots, llms: llms }, CONFIG.API_TIMEOUT).then(function (data) {
+      if (!data) {
+        $('pasteError').textContent = '진단 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+        setStatus('진단 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', false, true);
+        return;
+      }
+      handleScored(data, {
+        fallbackUrl: href, html: html, baseDir: baseHref, via: 'paste', t0: null,
+        doneText: '붙여넣은 내용으로 진단했어요'
+      });
+    }).then(function () {
+      setRunning(false);
+    });
   }
 
   /* ── 이벤트 연결 ──────────────────────────────────────────── */
@@ -2257,23 +1495,17 @@
     init();
   }
 
-  /* 테스트용 (브라우저에서는 window.GeoCheck 로 엔진에 접근할 수 있습니다) */
+  /* 테스트용 (진단 규칙은 없고, 화면이 쓰는 도우미만 노출합니다) */
   if (typeof window !== 'undefined') {
     window.GeoCheck = {
       CONFIG: CONFIG,
-      analyze: analyze,
-      parseRobots: parseRobots,
-      parseJsonLd: parseJsonLd,
-      htmlToText: htmlToText,
-      extractHead: extractHead,
-      evalRobotsRes: evalRobotsRes,
-      evalLlmsRes: evalLlmsRes,
       normalizeUrl: normalizeUrl,
       resolveTarget: resolveTarget,
       splitBase: splitBase,
+      buildApiUrl: buildApiUrl,
       buildSrcdoc: buildSrcdoc,
-      looksBlockedHtml: looksBlockedHtml,
-      endpointBlockInfo: endpointBlockInfo
+      isV2: isV2,
+      toResult: toResult
     };
   }
 })();
