@@ -105,8 +105,11 @@
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--ink);
+    flex-shrink: 0;
+    white-space: nowrap;
   }
-  .brand img { display: block; width: 28px; height: 28px; border-radius: 8px; }
+  .brand > span { white-space: nowrap; }
+  .brand img { display: block; width: 28px; height: 28px; border-radius: 8px; flex: none; }
   .topbar__tag {
     font-size: 12px;
     font-weight: 800;
@@ -116,7 +119,7 @@
     border-radius: 999px;
     white-space: nowrap;
   }
-  .topbar__right { display: inline-flex; align-items: center; gap: 6px; }
+  .topbar__right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .notice-btn {
     display: inline-flex;
     align-items: center;
@@ -784,6 +787,13 @@
   }
   .site-foot p { margin: 0; word-break: keep-all; }
   .site-foot p + p { margin-top: 2px; }
+
+  /* 모바일(<=480px): 헤더 오른쪽 '무료 진단' 배지는 숨김(바로 아래 '무료 AEO·GEO 진단' 배지가 같은 안내를 함)
+     → [로고] 빌더스튜디오랩 + [📢 공지]가 1줄에 여유롭게 들어간다. */
+  @media (max-width: 480px) {
+    .topbar__inner { gap: 8px; }
+    .topbar__tag { display: none; }
+  }
 
   /* 태블릿·PC: 입력칸과 버튼을 가로로, 여유 있는 폭으로 */
   @media (min-width: 640px) {
