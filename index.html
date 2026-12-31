@@ -105,8 +105,11 @@
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--ink);
+    flex-shrink: 0;
+    white-space: nowrap;
   }
-  .brand img { display: block; width: 28px; height: 28px; border-radius: 8px; }
+  .brand > span { white-space: nowrap; }
+  .brand img { display: block; width: 28px; height: 28px; border-radius: 8px; flex: none; }
   .topbar__tag {
     font-size: 12px;
     font-weight: 800;
@@ -116,7 +119,7 @@
     border-radius: 999px;
     white-space: nowrap;
   }
-  .topbar__right { display: inline-flex; align-items: center; gap: 6px; }
+  .topbar__right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .notice-btn {
     display: inline-flex;
     align-items: center;
@@ -144,6 +147,25 @@
     background: #ef4444;
     flex: none;
   }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    flex: none;
+  }
+  .icon-btn:hover { border-color: var(--brand); color: var(--brand-ink); }
+  .icon-btn:focus-visible { outline: 3px solid rgba(79, 70, 229, .35); outline-offset: 2px; }
 
   /* ── 📢 공지 게시판 모달 ─────────────────────────────────── */
   body.is-modal-open { overflow: hidden; }
@@ -234,6 +256,33 @@
     .notice-modal__sheet { border-radius: 22px; max-height: 80vh; }
     .notice-modal__head { padding: 18px 20px 14px; }
     .notice-modal__list { padding: 14px 20px 22px; }
+  }
+
+  /* ── ⚙️ 설정 · 라이선스 모달 ─────────────────────────────── */
+  .settings-modal__body { padding: 14px 16px 20px; overflow-y: auto; }
+  .settings-modal__body .license__row { margin-top: 8px; }
+  .license__btns { display: flex; gap: 8px; }
+  .license__btns .btn--save { flex: 1 1 0; }
+  .btn--delete {
+    flex: none;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--sub);
+    background: #fff;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn--delete:hover { border-color: var(--bad-line); color: var(--bad); }
+  .btn--delete:focus-visible { outline: 3px solid rgba(79, 70, 229, .35); outline-offset: 2px; }
+  .settings-modal__note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+  @media (min-width: 640px) {
+    .settings-modal__body { padding: 18px 20px 24px; }
+    .license__btns { flex: none; }
+    .license__btns .btn--save { flex: none; }
   }
   .wrap {
     max-width: var(--wrap-max);
@@ -785,6 +834,13 @@
   .site-foot p { margin: 0; word-break: keep-all; }
   .site-foot p + p { margin-top: 2px; }
 
+  /* 모바일(<=480px): 헤더 오른쪽 '무료 진단' 배지는 숨김(바로 아래 '무료 AEO·GEO 진단' 배지가 같은 안내를 함)
+     → [로고] 빌더스튜디오랩 + [📢 공지]가 1줄에 여유롭게 들어간다. */
+  @media (max-width: 480px) {
+    .topbar__inner { gap: 8px; }
+    .topbar__tag { display: none; }
+  }
+
   /* 태블릿·PC: 입력칸과 버튼을 가로로, 여유 있는 폭으로 */
   @media (min-width: 640px) {
     .topbar__inner { padding: 12px 24px; }
@@ -1157,6 +1213,7 @@
     <span class="topbar__right">
       <span class="topbar__tag">무료 진단</span>
       <button type="button" class="notice-btn" id="noticeBtn" aria-haspopup="dialog" aria-controls="noticeModal">📢 공지<span class="notice-btn__dot" id="noticeDot" aria-hidden="true"></span></button>
+      <button type="button" class="icon-btn" id="settingsBtn" aria-label="설정 및 라이선스" aria-haspopup="dialog" aria-controls="settingsModal" title="설정 및 라이선스">⚙️</button>
     </span>
   </div>
 </header>
@@ -1182,20 +1239,6 @@
     </form>
   </section>
 
-  <details class="license" id="licenseBox">
-    <summary>🔑 라이선스 키 입력<small id="licenseHintSmall"></small></summary>
-    <div class="license__body">
-      <label class="license__label" for="licenseKey">라이선스 키</label>
-      <div class="license__row">
-        <input id="licenseKey" type="text" inputmode="text" autocomplete="off"
-          autocapitalize="off" spellcheck="false" placeholder="라이선스 키를 붙여넣으세요">
-        <button type="button" class="btn btn--save" id="licenseSaveBtn">저장</button>
-      </div>
-      <p class="license__msg" id="licenseMsg" role="status"></p>
-      <p class="license__hint">키는 이 브라우저에만 저장돼요. 발급·문의는 <a href="https://pf.kakao.com/_NuxbDX/chat" target="_blank" rel="noopener">카카오 채널</a>로 주세요.</p>
-    </div>
-  </details>
-
   <div class="status" id="statusBox" hidden aria-live="polite">
     <span class="spinner" id="statusSpinner" aria-hidden="true"></span>
     <span id="statusTitle">가져오는 중…</span>
@@ -1215,7 +1258,7 @@
       <button type="button" class="btn gate__btn" id="gateKeyBtn">🔑 라이선스 키 입력하기</button>
       <a class="gate__kakao" href="https://pf.kakao.com/_NuxbDX/chat" target="_blank" rel="noopener">💬 카카오 채널로 문의하기</a>
     </div>
-    <p class="gate__hint">라이선스 키를 받으셨다면 위 버튼으로 입력 칸을 열어 넣고, 다시 진단하기를 눌러 주세요.</p>
+    <p class="gate__hint">라이선스 키를 받으셨다면 위 버튼을 눌러 설정 창에 넣고, 다시 진단하기를 눌러 주세요.</p>
   </section>
 
   <section class="result" id="resultBox" hidden aria-label="진단 결과">
@@ -1372,6 +1415,30 @@
   </div>
 </div>
 
+<div class="notice-modal settings-modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="notice-modal__backdrop" id="settingsBackdrop"></div>
+  <div class="notice-modal__sheet" role="document">
+    <div class="notice-modal__head">
+      <h2 class="notice-modal__title" id="settingsTitle">⚙️ 설정 · 라이선스 키</h2>
+      <button type="button" class="notice-modal__close" id="settingsClose" aria-label="설정 닫기">✕</button>
+    </div>
+    <div class="settings-modal__body">
+      <label class="license__label" for="licenseKey">🔑 라이선스 키</label>
+      <div class="license__row">
+        <input id="licenseKey" type="text" inputmode="text" autocomplete="off"
+          autocapitalize="off" spellcheck="false" placeholder="라이선스 키를 붙여넣으세요">
+        <div class="license__btns">
+          <button type="button" class="btn btn--save" id="licenseSaveBtn">저장</button>
+          <button type="button" class="btn btn--delete" id="licenseDeleteBtn">삭제</button>
+        </div>
+      </div>
+      <p class="license__msg" id="licenseMsg" role="status"></p>
+      <p class="license__hint">키는 이 브라우저에만 저장돼요. 발급·문의는 <a href="https://pf.kakao.com/_NuxbDX/chat" target="_blank" rel="noopener">카카오 채널</a>로 주세요.</p>
+      <p class="settings-modal__note" id="licenseHintSmall"></p>
+    </div>
+  </div>
+</div>
+
 <noscript>
   <div class="wrap"><p style="padding:20px 0;font-weight:700;">이 진단 도구는 자바스크립트가 필요합니다. 브라우저에서 자바스크립트를 켜고 다시 열어 주세요.</p></div>
 </noscript>
@@ -1422,7 +1489,7 @@
       tag: '공지 · 고정',
       pinned: true,
       title: '전체 공개 기간 및 라이선스 이용 안내',
-      body: '2027-01-07(목)까지는 누구나 로그인·키 없이 전체 공개로 이용하실 수 있습니다. 2027-01-08부터는 라이선스 키를 발급받아 이용해 주세요. 문의는 카카오 채널로 편하게 남겨 주세요.',
+      body: '2027-01-07(목)까지는 누구나 로그인·키 없이 전체 공개로 이용하실 수 있습니다. 2027-01-08부터는 라이선스 키를 발급받아 이용해 주세요. 발급받은 라이선스 키는 화면 오른쪽 위 ⚙️ 버튼에서 입력·저장하실 수 있습니다. 문의는 카카오 채널로 편하게 남겨 주세요.',
       link: { label: '💬 카카오 채널 문의하기', url: 'https://pf.kakao.com/_NuxbDX/chat' }
     },
     {
@@ -2440,18 +2507,50 @@
     });
   }
 
+  /* ── ⚙️ 설정 모달 (라이선스 키 입력 · 저장 · 삭제) ─────────── */
+  var settingsLastFocus = null;
+  function openSettings(focusInput) {
+    var modal = $('settingsModal');
+    if (!modal) return;
+    settingsLastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('is-modal-open');
+    var input = $('licenseKey');
+    if (focusInput && input) {
+      setTimeout(function () { try { input.focus(); input.select(); } catch (e) {} }, 60);
+    } else {
+      var closeBtn = $('settingsClose');
+      if (closeBtn) { try { closeBtn.focus(); } catch (e) {} }
+    }
+  }
+  function closeSettings() {
+    var modal = $('settingsModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('is-modal-open');
+    if (settingsLastFocus && settingsLastFocus.focus) { try { settingsLastFocus.focus(); } catch (e) {} }
+  }
+  function initSettings() {
+    var btn = $('settingsBtn');
+    if (btn) btn.addEventListener('click', function () { openSettings(false); });
+    var closeBtn = $('settingsClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeSettings);
+    var backdrop = $('settingsBackdrop');
+    if (backdrop) backdrop.addEventListener('click', closeSettings);
+  }
+
   /* ── 라이선스 키 입력 칸 (localStorage 저장 · 서버로 전달) ─── */
   function initLicense() {
     var input = $('licenseKey');
     if (!input) return;
+    var msg = $('licenseMsg');
     var saved = getLicenseKey();
     if (saved) {
       input.value = saved;
-      $('licenseMsg').textContent = '저장된 라이선스 키를 쓰고 있어요.';
+      msg.textContent = '저장된 라이선스 키를 쓰고 있어요.';
     }
     function save() {
       var k = input.value.trim();
-      var msg = $('licenseMsg');
       msg.classList.remove('is-error');
       if (!k) {
         setLicenseKey('');
@@ -2465,14 +2564,16 @@
       saved = k;
     }
     $('licenseSaveBtn').addEventListener('click', save);
+    var delBtn = $('licenseDeleteBtn');
+    if (delBtn) delBtn.addEventListener('click', function () {
+      input.value = '';
+      save();
+    });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); save(); }
     });
     $('gateKeyBtn').addEventListener('click', function () {
-      var box = $('licenseBox');
-      box.open = true;
-      try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-      setTimeout(function () { try { input.focus(); input.select(); } catch (e2) {} }, 80);
+      openSettings(true);
     });
   }
 
@@ -2548,7 +2649,7 @@
     var backdrop = $('noticeBackdrop');
     if (backdrop) backdrop.addEventListener('click', closeNotices);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeNotices();
+      if (e.key === 'Escape') { closeSettings(); closeNotices(); }
     });
     updateNoticeDot();
   }
@@ -2575,6 +2676,7 @@
     $('segHuman').addEventListener('click', function () { setView('human'); });
     $('segAi').addEventListener('click', function () { setView('ai'); });
     initLicense();
+    initSettings();
     initNotices();
     updateTrialNote({ free_until: CONFIG.FREE_UNTIL });
   }
@@ -2604,7 +2706,9 @@
       renderReadiness: renderReadiness,
       NOTICES: NOTICES,
       openNotices: openNotices,
-      closeNotices: closeNotices
+      closeNotices: closeNotices,
+      openSettings: openSettings,
+      closeSettings: closeSettings
     };
   }
 })();
