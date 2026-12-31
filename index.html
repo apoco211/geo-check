@@ -403,6 +403,102 @@
   .verdict__line { margin: 0; font-size: 14px; font-weight: 600; opacity: .96; line-height: 1.5; word-break: keep-all; }
   .verdict__url { margin: 9px 0 0; font-size: 12px; font-weight: 500; opacity: .8; word-break: break-all; }
 
+  /* ── 🏅 종합 평가 점수 카드 ─────────────────────────────── */
+  .score {
+    margin-top: 12px;
+    padding: 16px 16px 14px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-left: 6px solid #94a3b8;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .score.is-a { border-color: #86efac; border-left-color: #10b981; background: #f2fbf6; }
+  .score.is-b { border-color: #93c5fd; border-left-color: #3b82f6; background: #f3f8ff; }
+  .score.is-c { border-color: #fcd34d; border-left-color: #f59e0b; background: #fffbeb; }
+  .score.is-d { border-color: var(--bad-line); border-left-color: #dc2626; background: #fff6f4; }
+  .score__kicker { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--sub); letter-spacing: .01em; }
+  .score__main { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-top: 2px; }
+  .score__num { margin: 0; font-size: 15px; font-weight: 800; color: var(--sub); }
+  .score__num strong { font-size: 46px; line-height: 1; font-weight: 900; color: var(--ink); letter-spacing: -0.03em; vertical-align: -5px; margin-right: 2px; }
+  .score__num small { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 5px; }
+  .score__grade {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .score.is-a .score__grade { background: #d4f2e0; color: var(--ok); }
+  .score.is-b .score__grade { background: #dbeafe; color: #1d4ed8; }
+  .score.is-c .score__grade { background: #fde68a; color: #92400e; }
+  .score.is-d .score__grade { background: #fbd7d2; color: var(--bad); }
+  .score__gauge { margin-top: 12px; height: 12px; border-radius: 999px; background: #e3e9f4; overflow: hidden; }
+  .score__bar { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #818cf8); transition: width .5s ease; }
+  .score.is-a .score__bar { background: linear-gradient(90deg, #059669, #34d399); }
+  .score.is-b .score__bar { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+  .score.is-c .score__bar { background: linear-gradient(90deg, #d97706, #fbbf24); }
+  .score.is-d .score__bar { background: linear-gradient(90deg, #b91c1c, #f87171); }
+  .score__parts { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .score__part {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--sub);
+    white-space: nowrap;
+  }
+  .score__part b { font-size: 13.5px; font-weight: 900; color: var(--ink); }
+  .score__part.is-off { color: var(--muted); background: #f8fafc; border-style: dashed; white-space: normal; }
+  .score__metrics { margin: 9px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--sub); line-height: 1.5; word-break: keep-all; }
+  .score__note { margin: 9px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+
+  /* ── 🔎 구글·네이버 준비도 막대 ──────────────────────────── */
+  .ready {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .ready__row {
+    min-width: 0;
+    padding: 11px 12px 12px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ready__head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .ready__name { font-size: 12.5px; font-weight: 900; color: var(--sub); white-space: nowrap; }
+  .ready__score { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .ready__score strong { font-size: 20px; font-weight: 900; color: var(--ink); margin-right: 1px; }
+  .ready__bar { margin-top: 8px; height: 10px; border-radius: 999px; background: #e3e9f4; overflow: hidden; }
+  .ready__bar span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #818cf8); transition: width .5s ease; }
+  .ready__row--google .ready__bar span { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
+  .ready__row--naver .ready__bar span { background: linear-gradient(90deg, #059669, #34d399); }
+
+  /* ── ℹ️ 이 검사의 한계 ──────────────────────────────────── */
+  .limits {
+    margin-top: 24px;
+    padding: 18px 18px 16px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .limits__title { margin: 0 0 6px; font-size: 17px; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); }
+  .limits__lead { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: #334155; line-height: 1.6; word-break: keep-all; }
+  .limits__list { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 13.5px; color: var(--sub); line-height: 1.6; word-break: keep-all; }
+  .limits__list b { color: var(--ink); font-weight: 800; }
+
   .lights {
     list-style: none;
     margin: 14px 0 0;
@@ -1041,6 +1137,15 @@
     .sec-h__t { font-size: 18px; }
     .sec-h__s { font-size: 13.5px; }
     .more-section { font-size: 15px; }
+    .score { padding: 20px 22px 18px; }
+    .score__num strong { font-size: 54px; }
+    .score__part { font-size: 13.5px; padding: 7px 12px; }
+    .ready__row { padding: 13px 16px 14px; }
+    .ready__name { font-size: 14px; }
+    .ready__score strong { font-size: 23px; }
+    .limits { padding: 22px 24px 20px; }
+    .limits__title { font-size: 19px; }
+    .limits__list { font-size: 14.5px; }
   }
 </style>
 </head>
@@ -1122,6 +1227,29 @@
       <p class="verdict__url" id="verdictUrl"></p>
     </div>
 
+    <section class="score" id="scoreCard" hidden aria-label="종합 평가 점수">
+      <p class="score__kicker">🏅 종합 평가 점수</p>
+      <div class="score__main">
+        <p class="score__num"><strong id="scoreValue">0</strong>점<small>/ 100점</small></p>
+        <span class="score__grade" id="scoreGrade"></span>
+      </div>
+      <div class="score__gauge" aria-hidden="true"><span class="score__bar" id="scoreBar"></span></div>
+      <ul class="score__parts" id="scoreParts" aria-label="점수 구성"></ul>
+      <p class="score__metrics" id="scoreMetrics" hidden></p>
+      <p class="score__note" id="scoreNote"></p>
+    </section>
+
+    <section class="ready" id="readinessBox" hidden aria-label="검색 준비도">
+      <div class="ready__row ready__row--google">
+        <div class="ready__head"><span class="ready__name">🔎 구글 준비도</span><span class="ready__score"><strong id="readyGoogle">0</strong>점</span></div>
+        <div class="ready__bar" id="readyGoogleBar" role="progressbar" aria-label="구글 준비도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="readyGoogleFill"></span></div>
+      </div>
+      <div class="ready__row ready__row--naver">
+        <div class="ready__head"><span class="ready__name">🟢 네이버 준비도</span><span class="ready__score"><strong id="readyNaver">0</strong>점</span></div>
+        <div class="ready__bar" id="readyNaverBar" role="progressbar" aria-label="네이버 준비도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="readyNaverFill"></span></div>
+      </div>
+    </section>
+
     <div class="seo-line" id="seoLine" hidden>
       <span class="seo-line__tag">🔍 기본 검색(SEO)</span>
       <span class="seo-line__count">7가지 중 <strong id="seoOkCount">0</strong>가지 ✅</span>
@@ -1177,6 +1305,16 @@
           <div class="ai" id="aiView"></div>
         </article>
       </div>
+    </section>
+
+    <section class="limits" id="limitsBox" hidden aria-label="이 검사의 한계">
+      <h2 class="limits__title">ℹ️ 이 검사의 한계</h2>
+      <p class="limits__lead">준비도가 높을수록 노출에 유리하지만, 실제 검색 순위는 콘텐츠·경쟁도에 따라 달라지며 별도 확인이 필요합니다.</p>
+      <ul class="limits__list">
+        <li><b>이 검사는 1차 건강검진입니다.</b> HTML·기초 기술 구조와 구글 PageSpeed Insights 실측을 바탕으로 한 1차 점검이에요.</li>
+        <li><b>실제 검색 순위와 유입은 알려 주지 않아요.</b> 네이버·구글 실제 검색 순위, 유입 키워드·클릭 수는 구글 서치 콘솔·네이버 서치어드바이저 같은 별도 도구로 확인해 주세요.</li>
+        <li><b>보이지 않는 것은 보지 못해요.</b> 경쟁 정도·백링크, 자바스크립트로 나중에 그려지는 화면, 방문자 체류 시간은 이 검사에 담지 않아요.</li>
+      </ul>
     </section>
 
     <section class="ig-cta" id="igCta" hidden aria-label="인스타그램 프로필용 홈페이지 안내">
@@ -1257,7 +1395,8 @@
     API_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzhpegDCqkMy6DYTWqAs1NVhyjRyh5sQf01HFjPvRfs7WkPXTaK3yQ1NSrYqZsgZkE2/exec',
     API_VERSION: '2',
     REQUIRE_BACKEND_V2: true,
-    API_TIMEOUT: 20000,
+    // PageSpeed Insights 실측이 들어오면 응답이 조금 느려질 수 있어 30초까지 기다립니다(실패·지연 시 서버가 곧바로 GEO+SEO 점수로 응답).
+    API_TIMEOUT: 30000,
     // 무료 체험 마지막 날(서버가 응답의 free_until 로 알려 주는 값을 우선 표시합니다)
     FREE_UNTIL: '2027-01-07',
     BSL_URL: 'https://apoco211.github.io/builder-studio-lab/'
@@ -1270,6 +1409,13 @@
      - tag: '공지 · 고정' | '업데이트' | '기본 기능'
      ====================================================================== */
   var NOTICES = [
+    {
+      id: 'overall-score-pagespeed-limits',
+      date: '2026-12-31',
+      tag: '업데이트',
+      title: '종합 점수·모바일 속도 실측·진단 한계 안내 추가',
+      body: '결과 맨 위에 100점 만점 종합 평가 점수와 등급을 보여 드리고, 구글 PageSpeed Insights(모바일) 실측 속도·구글 SEO 점수를 함께 반영합니다. 바로 아래 구글·네이버 준비도 막대와, 이 검사가 알려 줄 수 없는 범위를 적은 「ℹ️ 이 검사의 한계」도 함께 볼 수 있어요.'
+    },
     {
       id: 'open-period-license',
       date: '2026-12-31',
@@ -1508,7 +1654,10 @@
       okCount: okCount,
       signals: signals,
       ai: data.ai || {},
-      seo: (data.seo && Array.isArray(data.seo.items) && data.seo.items.length) ? data.seo : null
+      seo: (data.seo && Array.isArray(data.seo.items) && data.seo.items.length) ? data.seo : null,
+      pagespeed: (data.pagespeed && typeof data.pagespeed === 'object') ? data.pagespeed : null,
+      overall: (data.overall && typeof data.overall === 'object') ? data.overall : null,
+      readiness: (data.readiness && typeof data.readiness === 'object') ? data.readiness : null
     };
   }
 
@@ -1691,6 +1840,93 @@
 
   function renderLights(result) {
     renderLightsInto($('lights'), result.signals || []);
+  }
+
+  /* ── 🏅 종합 평가 점수 카드 ─────────────────────────────── */
+  function scorePart(label, value, off) {
+    var li = el('li', 'score__part' + (off ? ' is-off' : ''));
+    li.appendChild(el('span', '', label));
+    if (value) li.appendChild(el('b', '', value));
+    return li;
+  }
+
+  function renderScore(result) {
+    var box = $('scoreCard');
+    if (!box) return;
+    var overall = result.overall;
+    if (!overall || typeof overall.score !== 'number') {
+      // 백엔드가 아직 종합 점수를 내려주지 않으면 카드만 숨깁니다 (진단 결과는 그대로).
+      box.hidden = true;
+      return;
+    }
+    var score = Math.max(0, Math.min(100, Math.round(overall.score)));
+    var grade = String(overall.grade || '').toUpperCase();
+    box.hidden = false;
+    box.className = 'score' + (grade ? ' is-' + grade.toLowerCase() : '');
+    box.setAttribute('data-grade', grade);
+    box.setAttribute('data-basis', String(overall.basis || ''));
+    $('scoreValue').textContent = String(score);
+    $('scoreGrade').textContent = (overall.label || '') + (grade ? ' · ' + grade : '');
+    $('scoreBar').style.width = score + '%';
+
+    var parts = $('scoreParts');
+    parts.textContent = '';
+    var geoTotal = (result.signals || []).length;
+    parts.appendChild(scorePart('AI 검색(GEO)', result.okCount + '/' + geoTotal));
+    if (result.seo && result.seo.items && result.seo.items.length) {
+      var seoOk = typeof result.seo.okCount === 'number' ? result.seo.okCount : 0;
+      parts.appendChild(scorePart('기본 검색(SEO)', seoOk + '/' + result.seo.items.length));
+    }
+    var ps = result.pagespeed || {};
+    var metrics = $('scoreMetrics');
+    if (ps.ok) {
+      parts.appendChild(scorePart('모바일 속도', String(ps.performance)));
+      if (typeof ps.seo === 'number') parts.appendChild(scorePart('구글 SEO', String(ps.seo)));
+      var mt = ps.metrics || {};
+      var mText = [];
+      if (mt.lcp) mText.push('LCP ' + mt.lcp);
+      if (mt.cls) mText.push('CLS ' + mt.cls);
+      if (mt.fcp) mText.push('FCP ' + mt.fcp);
+      if (mt.tbt) mText.push('TBT ' + mt.tbt);
+      if (mText.length) {
+        metrics.hidden = false;
+        metrics.textContent = '구글 PageSpeed Insights(모바일) 핵심 지표: ' + mText.join(' · ');
+      } else {
+        metrics.hidden = true;
+        metrics.textContent = '';
+      }
+    } else {
+      // 실패·지연은 오류가 아니라 "이번 점수에서 제외"로 깔끔하게 표시합니다.
+      var offText = ps.reason === 'paste' ? '모바일 속도: 붙여넣기 진단은 제외' : '모바일 속도: 잠시 지연되어 제외';
+      parts.appendChild(scorePart(offText, '', true));
+      metrics.hidden = true;
+      metrics.textContent = '';
+    }
+    var note;
+    if (overall.basis === 'geo_seo_psi') note = 'AI 검색(GEO) · 기본 검색(SEO) · 모바일 속도(구글 PageSpeed Insights)를 함께 반영한 100점 만점 종합 점수예요.';
+    else if (ps.reason === 'paste') note = '붙여넣기 진단은 모바일 속도 실측 없이 AI 검색(GEO) · 기본 검색(SEO) 기준으로 계산했어요.';
+    else note = '모바일 속도 실측이 이번 점수에 들어가지 않아 AI 검색(GEO) · 기본 검색(SEO) 기준으로 계산했어요.';
+    $('scoreNote').textContent = note;
+  }
+
+  /* ── 🔎 구글·네이버 준비도 막대 (계산은 비공개 서버가 함) ── */
+  function renderReadiness(result) {
+    var box = $('readinessBox');
+    if (!box) return;
+    var r = result.readiness;
+    if (!r || typeof r.google !== 'number' || typeof r.naver !== 'number') {
+      box.hidden = true;
+      return;
+    }
+    var g = Math.max(0, Math.min(100, Math.round(r.google)));
+    var n = Math.max(0, Math.min(100, Math.round(r.naver)));
+    box.hidden = false;
+    $('readyGoogle').textContent = String(g);
+    $('readyNaver').textContent = String(n);
+    $('readyGoogleFill').style.width = g + '%';
+    $('readyNaverFill').style.width = n + '%';
+    $('readyGoogleBar').setAttribute('aria-valuenow', String(g));
+    $('readyNaverBar').setAttribute('aria-valuenow', String(n));
   }
 
   /* ── 🔍 기본 검색(SEO) 요약 줄·신호등 ─────────────────────── */
@@ -1991,6 +2227,9 @@
       renderLights(result);
       renderSeo(result);
       renderMore(result);
+      $('scoreCard').hidden = true;
+      $('readinessBox').hidden = true;
+      $('limitsBox').hidden = true;
       renderInstagramAi(result);
       renderInstagramHuman(result);
       $('igCta').hidden = false;
@@ -2010,8 +2249,11 @@
       $('humanCap').textContent = '페이지가 화면에 그대로 보여요. 사진과 색, 글자가 한눈에 들어와요.';
       $('aiCap').textContent = '태그·이미지·스크립트를 걷어내고 AI가 실제로 읽는 것만 모았어요.';
       renderLights(result);
+      renderScore(result);
+      renderReadiness(result);
       renderSeo(result);
       renderMore(result);
+      $('limitsBox').hidden = false;
       renderAi(result);
       $('igCta').hidden = true;
       $('igHuman').hidden = true;
@@ -2030,6 +2272,23 @@
     hideBlocked();
     hideGate();
     $('lights').textContent = '';
+    $('scoreCard').hidden = true;
+    $('scoreCard').className = 'score';
+    $('scoreParts').textContent = '';
+    $('scoreValue').textContent = '0';
+    $('scoreGrade').textContent = '';
+    $('scoreBar').style.width = '0%';
+    $('scoreMetrics').hidden = true;
+    $('scoreMetrics').textContent = '';
+    $('scoreNote').textContent = '';
+    $('readinessBox').hidden = true;
+    $('readyGoogle').textContent = '0';
+    $('readyNaver').textContent = '0';
+    $('readyGoogleFill').style.width = '0%';
+    $('readyNaverFill').style.width = '0%';
+    $('readyGoogleBar').setAttribute('aria-valuenow', '0');
+    $('readyNaverBar').setAttribute('aria-valuenow', '0');
+    $('limitsBox').hidden = true;
     $('seoLights').textContent = '';
     $('seoLine').hidden = true;
     $('seoLineNote').textContent = '';
@@ -2341,6 +2600,8 @@
       setLicenseKey: setLicenseKey,
       getDeviceId: getDeviceId,
       updateTrialNote: updateTrialNote,
+      renderScore: renderScore,
+      renderReadiness: renderReadiness,
       NOTICES: NOTICES,
       openNotices: openNotices,
       closeNotices: closeNotices
