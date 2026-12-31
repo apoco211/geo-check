@@ -620,8 +620,18 @@
   .more-item__head .ok { color: var(--ok); }
   .more-item__head .bad { color: var(--bad); }
   .more-item__found { margin: 7px 0 0; padding-left: 18px; font-size: 13px; color: var(--sub); line-height: 1.65; }
-  .more-item__fix { margin: 8px 0 0; font-size: 13.5px; color: #334155; line-height: 1.6; }
-  .more-item__fix b { color: var(--brand-ink); }
+  .more-item__hint {
+    display: inline-block;
+    margin: 9px 0 0;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
 
   .compare { margin-top: 28px; }
   .compare__title { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.025em; }
@@ -911,7 +921,7 @@
     .paste__how { font-size: 13.5px; }
     .paste__guide { font-size: 13.5px; }
     .paste__field textarea { font-size: 14px; }
-    .more-item__fix { font-size: 14px; }
+    .more-item__hint { font-size: 13.5px; }
     .more-item__found { font-size: 13.5px; }
     .compare { margin-top: 34px; }
     .compare__title { font-size: 25px; }
@@ -1078,6 +1088,16 @@
   .sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 18px 2px 0; }
   .sec-h__t { font-size: 16px; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); }
   .sec-h__s { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .sec-h__en {
+    flex: 1 1 100%;
+    margin-top: -1px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #8592a8;
+    letter-spacing: .005em;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
   .sec-h + .lights { margin-top: 8px; }
   #seoBlock .sec-h { margin-top: 22px; }
   .seo-verify {
@@ -1192,6 +1212,7 @@
     .seo-line__count { font-size: 15.5px; }
     .sec-h__t { font-size: 18px; }
     .sec-h__s { font-size: 13.5px; }
+    .sec-h__en { font-size: 12px; }
     .more-section { font-size: 15px; }
     .score { padding: 20px 22px 18px; }
     .score__num strong { font-size: 54px; }
@@ -1263,7 +1284,7 @@
 
   <section class="result" id="resultBox" hidden aria-label="진단 결과">
     <div class="verdict" id="verdict">
-      <p class="verdict__kicker" id="verdictKicker">진단 결과 · 🤖 AI 검색(GEO)</p>
+      <p class="verdict__kicker" id="verdictKicker">진단 결과 · 🤖 AI 검색(GEO · AEO)</p>
       <p class="verdict__big" id="verdictBig">6가지 중 <strong id="okCount">0</strong>가지 ✅</p>
       <p class="verdict__big" id="verdictIgBig" hidden>인스타그램은 AI가 거의 못 읽어요</p>
       <p class="verdict__line" id="verdictLine"></p>
@@ -1301,17 +1322,17 @@
 
     <p class="result__note" id="resultNote" hidden>💡 이 결과는 방화벽만 열렸을 때의 속 구조 점검입니다. 실제로 방화벽을 뚫고 인용하는지는 ChatGPT·Perplexity에 상호를 1번 검색해 확인해 보세요.</p>
 
-    <h2 class="sec-h"><span class="sec-h__t" id="geoTitle">🤖 AI 검색(GEO)</span><span class="sec-h__s" id="geoSub">AI가 읽을 수 있는지 — 6가지 신호</span></h2>
-    <ul class="lights" id="lights" aria-label="AI 검색(GEO) 신호등 6가지"></ul>
+    <h2 class="sec-h"><span class="sec-h__t" id="geoTitle">🤖 AI 검색(GEO · AEO)</span><span class="sec-h__s" id="geoSub">AI가 읽을 수 있는지 — 6가지 신호</span><span class="sec-h__en" id="geoEn">Generative Engine Optimization · Answer Engine Optimization</span></h2>
+    <ul class="lights" id="lights" aria-label="AI 검색(GEO · AEO) 신호등 6가지"></ul>
 
     <div id="seoBlock" hidden>
-      <h2 class="sec-h"><span class="sec-h__t">🔍 기본 검색(SEO)</span><span class="sec-h__s">검색엔진에 잘 보이는지 — 7가지 기초 점검</span></h2>
+      <h2 class="sec-h"><span class="sec-h__t">🔍 기본 검색(SEO)</span><span class="sec-h__s">검색엔진에 잘 보이는지 — 7가지 기초 점검</span><span class="sec-h__en">Search Engine Optimization</span></h2>
       <ul class="lights lights--seo" id="seoLights" aria-label="기본 검색(SEO) 신호등 7가지"></ul>
       <p class="seo-verify" id="seoVerify" hidden></p>
     </div>
 
     <details class="more" id="moreBox">
-      <summary>자세히 보기 — 무엇을 봤고, 어떻게 고치나요?</summary>
+      <summary>자세히 보기 — 무엇을 확인했나요?</summary>
       <div class="more__body" id="moreBody"></div>
     </details>
 
@@ -1939,7 +1960,7 @@
     var parts = $('scoreParts');
     parts.textContent = '';
     var geoTotal = (result.signals || []).length;
-    parts.appendChild(scorePart('AI 검색(GEO)', result.okCount + '/' + geoTotal));
+    parts.appendChild(scorePart('AI 검색(GEO · AEO)', result.okCount + '/' + geoTotal));
     if (result.seo && result.seo.items && result.seo.items.length) {
       var seoOk = typeof result.seo.okCount === 'number' ? result.seo.okCount : 0;
       parts.appendChild(scorePart('기본 검색(SEO)', seoOk + '/' + result.seo.items.length));
@@ -1970,9 +1991,9 @@
       metrics.textContent = '';
     }
     var note;
-    if (overall.basis === 'geo_seo_psi') note = 'AI 검색(GEO) · 기본 검색(SEO) · 모바일 속도(구글 PageSpeed Insights)를 함께 반영한 100점 만점 종합 점수예요.';
-    else if (ps.reason === 'paste') note = '붙여넣기 진단은 모바일 속도 실측 없이 AI 검색(GEO) · 기본 검색(SEO) 기준으로 계산했어요.';
-    else note = '모바일 속도 실측이 이번 점수에 들어가지 않아 AI 검색(GEO) · 기본 검색(SEO) 기준으로 계산했어요.';
+    if (overall.basis === 'geo_seo_psi') note = 'AI 검색(GEO · AEO) · 기본 검색(SEO) · 모바일 속도(구글 PageSpeed Insights)를 함께 반영한 100점 만점 종합 점수예요.';
+    else if (ps.reason === 'paste') note = '붙여넣기 진단은 모바일 속도 실측 없이 AI 검색(GEO · AEO) · 기본 검색(SEO) 기준으로 계산했어요.';
+    else note = '모바일 속도 실측이 이번 점수에 들어가지 않아 AI 검색(GEO · AEO) · 기본 검색(SEO) 기준으로 계산했어요.';
     $('scoreNote').textContent = note;
   }
 
@@ -2040,10 +2061,9 @@
       var ul = el('ul', 'more-item__found');
       for (var j = 0; j < s.found.length; j++) ul.appendChild(el('li', '', s.found[j]));
       item.appendChild(ul);
-      var p = el('p', 'more-item__fix');
-      p.appendChild(el('b', '', '고치는 법: '));
-      p.appendChild(document.createTextNode(s.fix));
-      item.appendChild(p);
+      // 수정 방법·코드 안내(s.fix)는 화면에 표시하지 않습니다(영업 보안).
+      // 부족한 항목에는 짧은 안내 1줄만 남깁니다.
+      if (!s.ok) item.appendChild(el('p', 'more-item__hint', '전문 진단·이전으로 개선 가능'));
       body.appendChild(item);
     }
   }
@@ -2288,6 +2308,7 @@
       $('verdictLine').textContent = '로그인 벽과 메타 봇 차단 때문에 AI 검색은 인스타그램 글을 거의 읽지 못해요. 아래에서 사람 눈과 AI 눈을 비교해 보세요.';
       $('geoTitle').textContent = '📸 인스타그램 전용 진단';
       $('geoSub').textContent = 'AI 검색이 읽을 수 있는지 — 4가지 신호';
+      if ($('geoEn')) $('geoEn').hidden = true;
       $('compareSub').textContent = '같은 인스타그램을 사람은 이렇게 보고, AI는 이렇게 읽어요.';
       $('humanCap').textContent = '사람에게는 예쁜 피드와 사진이 한눈에 들어와요.';
       $('aiCap').textContent = 'AI 검색이 인스타그램에서 실제로 읽을 수 있는 내용이에요.';
@@ -2301,7 +2322,7 @@
       renderInstagramHuman(result);
       $('igCta').hidden = false;
     } else {
-      $('verdictKicker').textContent = '진단 결과 · 🤖 AI 검색(GEO)';
+      $('verdictKicker').textContent = '진단 결과 · 🤖 AI 검색(GEO · AEO)';
       $('verdictBig').hidden = false;
       $('verdictIgBig').hidden = true;
       $('okCount').textContent = String(ok);
@@ -2310,8 +2331,9 @@
       else if (ok >= 3) line = '❌ ' + (6 - ok) + '가지를 고치면 AI가 더 잘 읽어요.';
       else line = '아직 AI가 읽기 어려운 상태예요. 아래 ❌부터 하나씩 고쳐 보세요.';
       $('verdictLine').textContent = line;
-      $('geoTitle').textContent = '🤖 AI 검색(GEO)';
+      $('geoTitle').textContent = '🤖 AI 검색(GEO · AEO)';
       $('geoSub').textContent = 'AI가 읽을 수 있는지 — 6가지 신호';
+      if ($('geoEn')) $('geoEn').hidden = false;
       $('compareSub').textContent = '같은 홈페이지를 사람은 이렇게 보고, AI는 이렇게 읽어요.';
       $('humanCap').textContent = '페이지가 화면에 그대로 보여요. 사진과 색, 글자가 한눈에 들어와요.';
       $('aiCap').textContent = '태그·이미지·스크립트를 걷어내고 AI가 실제로 읽는 것만 모았어요.';
