@@ -116,6 +116,125 @@
     border-radius: 999px;
     white-space: nowrap;
   }
+  .topbar__right { display: inline-flex; align-items: center; gap: 6px; }
+  .notice-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--line-strong);
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.4;
+  }
+  .notice-btn:hover { border-color: var(--brand); color: var(--brand-ink); }
+  .notice-btn:focus-visible { outline: 3px solid rgba(79, 70, 229, .35); outline-offset: 2px; }
+  .notice-btn__dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 1px;
+    border-radius: 999px;
+    background: #ef4444;
+    flex: none;
+  }
+
+  /* ── 📢 공지 게시판 모달 ─────────────────────────────────── */
+  body.is-modal-open { overflow: hidden; }
+  .notice-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .notice-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, .5);
+  }
+  .notice-modal__sheet {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: 86vh;
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: noticeUp .18s ease-out;
+  }
+  @keyframes noticeUp { from { transform: translateY(14px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .notice-modal__sheet { animation: none; } }
+  .notice-modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .notice-modal__title { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -0.02em; }
+  .notice-modal__close {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--sub);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .notice-modal__close:hover { background: #eef2f7; color: var(--ink); }
+  .notice-modal__list { padding: 12px 16px 20px; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
+  .notice-card {
+    padding: 14px 14px 15px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fbfcff;
+  }
+  .notice-card.is-pinned { border-color: #c7d2fe; background: #fff; }
+  .notice-card__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .notice-card__tag { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); white-space: nowrap; }
+  .notice-card__tag--pinned { background: #fef3c7; color: #92400e; }
+  .notice-card__tag--base { background: var(--ok-bg); color: var(--ok); }
+  .notice-card__date { display: inline-block; font-size: 11.5px; font-weight: 800; color: var(--muted); background: #f1f5f9; padding: 2px 8px; border-radius: 999px; }
+  .notice-card__title { margin: 8px 0 6px; font-size: 15.5px; font-weight: 900; line-height: 1.4; word-break: keep-all; }
+  .notice-card__body { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.65; word-break: keep-all; }
+  .notice-card__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: #fee500;
+    color: #381e1f;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .notice-modal__empty { margin: 0; padding: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
+  @media (min-width: 640px) {
+    .notice-modal { align-items: center; padding: 20px; }
+    .notice-modal__sheet { border-radius: 22px; max-height: 80vh; }
+    .notice-modal__head { padding: 18px 20px 14px; }
+    .notice-modal__list { padding: 14px 20px 22px; }
+  }
   .wrap {
     max-width: var(--wrap-max);
     margin: 0 auto;
@@ -930,7 +1049,10 @@
 <header class="topbar">
   <div class="topbar__inner">
     <span class="brand"><img src="assets/logo-mark-128.webp" alt="" width="28" height="28"><span>빌더스튜디오랩</span></span>
-    <span class="topbar__tag">무료 진단</span>
+    <span class="topbar__right">
+      <span class="topbar__tag">무료 진단</span>
+      <button type="button" class="notice-btn" id="noticeBtn" aria-haspopup="dialog" aria-controls="noticeModal">📢 공지<span class="notice-btn__dot" id="noticeDot" aria-hidden="true"></span></button>
+    </span>
   </div>
 </header>
 
@@ -942,10 +1064,7 @@
   </section>
 
   <section class="panel" aria-label="주소 입력">
-    <p class="trial-note" id="trialNote">
-      <span class="trial-note__badge" id="trialBadge">무료 체험</span>
-      <span class="trial-note__text" id="trialText">~2027-01-07 까지 무료 · 이후 라이선스 키 필요</span>
-    </p>
+    <!-- 2026-12-31: 화면 상단의 '무료 체험' 배지·기간 안내는 숨김(제거). 판정·기간 관리는 서버(Code.gs)가 그대로 합니다. -->
     <form id="checkForm" novalidate>
       <label class="field__label" for="urlInput">홈페이지 주소</label>
       <div class="field__row">
@@ -959,7 +1078,7 @@
   </section>
 
   <details class="license" id="licenseBox">
-    <summary>🔑 라이선스 키 입력 <small id="licenseHintSmall">— 무료 체험 기간에는 없어도 돼요</small></summary>
+    <summary>🔑 라이선스 키 입력<small id="licenseHintSmall"></small></summary>
     <div class="license__body">
       <label class="license__label" for="licenseKey">라이선스 키</label>
       <div class="license__row">
@@ -1104,6 +1223,17 @@
   <p>공개된 페이지만 읽어 진단 서버에서 확인해요. 입력한 주소는 저장하지 않아요.</p>
 </footer>
 
+<div class="notice-modal" id="noticeModal" hidden role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+  <div class="notice-modal__backdrop" id="noticeBackdrop"></div>
+  <div class="notice-modal__sheet" role="document">
+    <div class="notice-modal__head">
+      <h2 class="notice-modal__title" id="noticeTitle">📢 공지 게시판</h2>
+      <button type="button" class="notice-modal__close" id="noticeClose" aria-label="공지 닫기">✕</button>
+    </div>
+    <div class="notice-modal__list" id="noticeList"></div>
+  </div>
+</div>
+
 <noscript>
   <div class="wrap"><p style="padding:20px 0;font-weight:700;">이 진단 도구는 자바스크립트가 필요합니다. 브라우저에서 자바스크립트를 켜고 다시 열어 주세요.</p></div>
 </noscript>
@@ -1132,6 +1262,53 @@
     FREE_UNTIL: '2027-01-07',
     BSL_URL: 'https://apoco211.github.io/builder-studio-lab/'
   };
+
+  /* ======================================================================
+     📢 공지 게시판 (헤더 '공지' 버튼 → 모달)
+     - 새 공지는 이 배열 맨 앞에 하나만 추가하면 화면에 바로 붙습니다.
+     - { id, date, tag, pinned?, title, body, link?: { label, url } }
+     - tag: '공지 · 고정' | '업데이트' | '기본 기능'
+     ====================================================================== */
+  var NOTICES = [
+    {
+      id: 'open-period-license',
+      date: '2026-12-31',
+      tag: '공지 · 고정',
+      pinned: true,
+      title: '전체 공개 기간 및 라이선스 이용 안내',
+      body: '2027-01-07(목)까지는 누구나 로그인·키 없이 전체 공개로 이용하실 수 있습니다. 2027-01-08부터는 라이선스 키를 발급받아 이용해 주세요. 문의는 카카오 채널로 편하게 남겨 주세요.',
+      link: { label: '💬 카카오 채널 문의하기', url: 'https://pf.kakao.com/_NuxbDX/chat' }
+    },
+    {
+      id: 'instagram-diagnosis',
+      date: '2026-12-31',
+      tag: '업데이트',
+      title: '인스타그램 주소 전용 진단 추가',
+      body: 'instagram.com/아이디 주소를 넣으면 로그인 벽·메타 봇 차단 안내와 👀 사람 눈 vs 🤖 AI 눈 비교 결과를 보여 드립니다.'
+    },
+    {
+      id: 'seo-basics',
+      date: '2026-12-31',
+      tag: '업데이트',
+      title: '기본 검색(SEO) 기초 7항목 점검 추가',
+      body: 'title · description · h1 · canonical · viewport · OG 3종 · img alt 7가지를 점검하고, 네이버·구글 등록 흔적도 함께 안내합니다.'
+    },
+    {
+      id: 'private-engine',
+      date: '2026-12-30',
+      tag: '업데이트',
+      title: '핵심 진단 엔진 비공개 서버 분리',
+      body: '보안 강화를 위해 채점·분석 로직을 비공개 서버로 이전했습니다.'
+    },
+    {
+      id: 'geo-compare',
+      date: '2026-12-29',
+      tag: '기본 기능',
+      title: '👀 사람 눈 vs 🤖 AI 눈 비교 및 AI 검색(GEO) 6항목 진단',
+      body: '홈페이지를 사람 눈으로 보는 화면과 AI가 읽는 내용을 나란히 비교하고, AI 검색(GEO) 6가지 신호를 점검합니다.'
+    }
+  ];
+  var STORAGE_KEY_NOTICE = 'geoCheckNoticeSeen';
 
   /* ======================================================================
      무료 체험 기간 · 라이선스 키 (화면은 저장·전달만, 판정은 서버가 함)
@@ -1440,25 +1617,29 @@
   };
 
   function updateTrialNote(data) {
+    // 2026-12-31: 화면의 '무료 체험' 배지·기간 안내(trialNote)는 제거했습니다.
+    // 남아 있을 수 있는 요소만 if 로 방어해 갱신하고, 기간·라이선스 판정은 서버(Code.gs)가 그대로 합니다.
+    var mode = (data && data.mode) ? String(data.mode) : '';
+    var hint = $('licenseHintSmall');
+    if (hint) hint.textContent = mode === 'expired' ? '— 라이선스 키가 있어야 진단할 수 있어요' : '';
     var note = $('trialNote');
     if (!note) return;
     var freeUntil = (data && data.free_until) ? String(data.free_until) : CONFIG.FREE_UNTIL;
-    var mode = (data && data.mode) ? String(data.mode) : '';
     var badge = $('trialBadge');
     var text = $('trialText');
     note.classList.toggle('is-licensed', mode === 'licensed');
     note.classList.toggle('is-expired', mode === 'expired');
-    var hint = $('licenseHintSmall');
-    if (hint) hint.textContent = mode === 'expired' ? '— 라이선스 키가 있어야 진단할 수 있어요' : '— 무료 체험 기간에는 없어도 돼요';
-    if (mode === 'licensed') {
-      badge.textContent = '라이선스 인증';
-      text.textContent = '라이선스 키로 진단 중이에요';
-    } else if (mode === 'expired') {
-      badge.textContent = '체험 종료';
-      text.textContent = '무료 체험(~' + freeUntil + ') 종료 · 라이선스 키 필요';
-    } else {
-      badge.textContent = '무료 체험';
-      text.textContent = '~' + freeUntil + ' 까지 무료 · 이후 라이선스 키 필요';
+    if (badge && text) {
+      if (mode === 'licensed') {
+        badge.textContent = '라이선스 인증';
+        text.textContent = '라이선스 키로 진단 중이에요';
+      } else if (mode === 'expired') {
+        badge.textContent = '체험 종료';
+        text.textContent = '무료 체험(~' + freeUntil + ') 종료 · 라이선스 키 필요';
+      } else {
+        badge.textContent = '무료 체험';
+        text.textContent = '~' + freeUntil + ' 까지 무료 · 이후 라이선스 키 필요';
+      }
     }
   }
 
@@ -2036,6 +2217,83 @@
     });
   }
 
+  /* ── 📢 공지 게시판 (MODAL) ─────────────────────────────── */
+  function renderNotices() {
+    var list = $('noticeList');
+    if (!list) return;
+    list.textContent = '';
+    var items = (typeof NOTICES !== 'undefined' && NOTICES) ? NOTICES : [];
+    if (!items.length) {
+      list.appendChild(el('p', 'notice-modal__empty', '아직 올라온 공지가 없어요.'));
+      return;
+    }
+    for (var i = 0; i < items.length; i++) {
+      var n = items[i] || {};
+      var card = el('article', 'notice-card' + (n.pinned ? ' is-pinned' : ''));
+      var meta = el('div', 'notice-card__meta');
+      if (n.tag) {
+        var tagTone = n.pinned ? ' notice-card__tag--pinned' : (/기본/.test(n.tag) ? ' notice-card__tag--base' : '');
+        meta.appendChild(el('span', 'notice-card__tag' + tagTone, n.tag));
+      }
+      if (n.date) meta.appendChild(el('span', 'notice-card__date', n.date));
+      card.appendChild(meta);
+      card.appendChild(el('h3', 'notice-card__title', n.title || ''));
+      card.appendChild(el('p', 'notice-card__body', n.body || ''));
+      if (n.link && n.link.url) {
+        var a = el('a', 'notice-card__link', n.link.label || '자세히 보기');
+        a.href = n.link.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        card.appendChild(a);
+      }
+      list.appendChild(card);
+    }
+    updateNoticeDot();
+  }
+
+  function noticeSeenKey() {
+    var items = (typeof NOTICES !== 'undefined' && NOTICES) ? NOTICES : [];
+    return items.length ? String(items[0].id || items[0].date || 'notice') : '';
+  }
+  function updateNoticeDot() {
+    var dot = $('noticeDot');
+    if (!dot) return;
+    dot.hidden = !!storageGet(STORAGE_KEY_NOTICE) && storageGet(STORAGE_KEY_NOTICE) === noticeSeenKey();
+  }
+
+  var noticeLastFocus = null;
+  function openNotices() {
+    var modal = $('noticeModal');
+    if (!modal) return;
+    renderNotices();
+    storageSet(STORAGE_KEY_NOTICE, noticeSeenKey());
+    updateNoticeDot();
+    noticeLastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('is-modal-open');
+    var closeBtn = $('noticeClose');
+    if (closeBtn) { try { closeBtn.focus(); } catch (e) {} }
+  }
+  function closeNotices() {
+    var modal = $('noticeModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('is-modal-open');
+    if (noticeLastFocus && noticeLastFocus.focus) { try { noticeLastFocus.focus(); } catch (e) {} }
+  }
+  function initNotices() {
+    var btn = $('noticeBtn');
+    if (btn) btn.addEventListener('click', openNotices);
+    var closeBtn = $('noticeClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeNotices);
+    var backdrop = $('noticeBackdrop');
+    if (backdrop) backdrop.addEventListener('click', closeNotices);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeNotices();
+    });
+    updateNoticeDot();
+  }
+
   /* ── 이벤트 연결 ──────────────────────────────────────────── */
   function init() {
     var params = new URLSearchParams(location.search);
@@ -2058,6 +2316,7 @@
     $('segHuman').addEventListener('click', function () { setView('human'); });
     $('segAi').addEventListener('click', function () { setView('ai'); });
     initLicense();
+    initNotices();
     updateTrialNote({ free_until: CONFIG.FREE_UNTIL });
   }
 
@@ -2081,7 +2340,10 @@
       getLicenseKey: getLicenseKey,
       setLicenseKey: setLicenseKey,
       getDeviceId: getDeviceId,
-      updateTrialNote: updateTrialNote
+      updateTrialNote: updateTrialNote,
+      NOTICES: NOTICES,
+      openNotices: openNotices,
+      closeNotices: closeNotices
     };
   }
 })();
