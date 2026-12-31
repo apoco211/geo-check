@@ -1175,7 +1175,20 @@
     letter-spacing: -0.02em;
     word-break: keep-all;
   }
-  .ig-cta__sub { margin: 0 auto 14px; max-width: 520px; font-size: 13.5px; color: var(--sub); line-height: 1.6; word-break: keep-all; }
+  .ig-cta__sub { margin: 0 auto 10px; max-width: 520px; font-size: 13.5px; color: var(--sub); line-height: 1.6; word-break: keep-all; }
+  .ig-cta__note {
+    margin: 0 auto 16px;
+    max-width: 520px;
+    padding: 10px 14px;
+    border: 1px solid #c7d2fe;
+    border-radius: 12px;
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.55;
+    color: var(--brand-ink);
+    word-break: keep-all;
+  }
   .ig-cta__btn {
     display: inline-flex;
     align-items: center;
@@ -1190,11 +1203,94 @@
     text-decoration: none;
     box-shadow: 0 6px 16px rgba(180, 140, 0, .2);
   }
+
+  /* ── 📝 네이버 블로그 공식 RSS 진단 ─────────────────────────── */
+  .blog-meta {
+    margin: 12px 2px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.55;
+    word-break: keep-all;
+  }
+  .blog-cards { display: grid; gap: 10px; margin-top: 14px; }
+  .blog-card {
+    padding: 14px 16px 13px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+  }
+  .blog-card.is-ok { border-color: var(--ok-line); }
+  .blog-card.is-bad { border-color: var(--bad-line); }
+  .blog-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+  .blog-card__state {
+    margin-left: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .blog-card.is-ok .blog-card__state { color: var(--ok); background: #d4f2e0; }
+  .blog-card.is-bad .blog-card__state { color: var(--bad); background: #fbd7d2; }
+  .blog-card__metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin: 10px 0 0;
+  }
+  .blog-metric { padding: 8px 10px; border-radius: 12px; background: #f6f8fd; min-width: 0; }
+  .blog-metric dt { font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+  .blog-metric dd { margin: 2px 0 0; font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.35; word-break: break-word; }
+  .blog-card__found { margin: 10px 0 0; padding-left: 17px; font-size: 12.5px; color: var(--sub); line-height: 1.6; word-break: keep-all; }
+  .blog-recent {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .blog-recent__title { margin: 0 0 8px; font-size: 14px; font-weight: 900; color: var(--ink); }
+  .blog-recent__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .blog-recent__list li { font-size: 13px; color: var(--sub); line-height: 1.5; word-break: break-word; }
+  .blog-recent__list b { display: block; font-weight: 800; color: var(--ink); }
+  .blog-recent__meta { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .blog-limit {
+    margin-top: 16px;
+    padding: 13px 16px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: #f8fafc;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 16px;
+  }
+  .blog-limit__icon { flex: none; font-size: 15px; line-height: 1.5; }
+  .blog-limit__text { margin: 0; font-size: 13px; font-weight: 700; color: #475569; line-height: 1.6; word-break: keep-all; }
+  /* 블로그 RSS 모드 신호등은 한국어 단어 중간에서 줄이 끊기지 않게 */
+  .lights--blog .light__label,
+  .lights--blog .light__desc { word-break: keep-all; overflow-wrap: anywhere; }
   @media (min-width: 640px) {
     .ig-human { min-height: 340px; padding: 40px 28px; }
     .ig-human__big { font-size: 23px; }
     .ig-cta { padding: 28px 26px; }
     .ig-cta__title { font-size: 24px; }
+    .blog-card__metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
   @media (min-width: 640px) {
@@ -1243,16 +1339,16 @@
   <section class="hero">
     <p class="kicker">무료 AEO·GEO 진단</p>
     <h1>우리 홈페이지, <span class="h1__sub"><span class="hl">AI도</span> 읽을 수 있나요?</span></h1>
-    <p class="lead">가게 홈페이지나 인스타그램 주소 하나만 넣으면, AI가 읽는 6가지를 <strong class="nowrap">✅ / ❌로</strong> 바로 알려 드려요.</p>
+    <p class="lead">가게 홈페이지·인스타그램·네이버 블로그 주소 하나만 넣으면, AI 검색에 잘 읽히는지 <strong class="nowrap">✅ / ❌로</strong> 바로 알려 드려요.</p>
   </section>
 
   <section class="panel" aria-label="주소 입력">
     <!-- 2026-12-31: 화면 상단의 '무료 체험' 배지·기간 안내는 숨김(제거). 판정·기간 관리는 서버(Code.gs)가 그대로 합니다. -->
     <form id="checkForm" novalidate>
-      <label class="field__label" for="urlInput">홈페이지 주소</label>
+      <label class="field__label" for="urlInput">홈페이지·인스타·블로그 주소</label>
       <div class="field__row">
         <input id="urlInput" name="url" type="url" inputmode="url" autocomplete="url"
-          autocapitalize="off" spellcheck="false" placeholder="예: 가게 홈페이지 또는 instagram.com/아이디">
+          autocapitalize="off" spellcheck="false" placeholder="예: 가게 홈페이지 · instagram.com/아이디 · blog.naver.com/아이디">
         <button type="submit" class="btn btn--go" id="startBtn">진단하기</button>
       </div>
       <p class="field__error" id="urlError" role="alert"></p>
@@ -1325,6 +1421,19 @@
     <h2 class="sec-h"><span class="sec-h__t" id="geoTitle">🤖 AI 검색(GEO · AEO)</span><span class="sec-h__s" id="geoSub">AI가 읽을 수 있는지 — 6가지 신호</span><span class="sec-h__en" id="geoEn">Generative Engine Optimization · Answer Engine Optimization</span></h2>
     <ul class="lights" id="lights" aria-label="AI 검색(GEO · AEO) 신호등 6가지"></ul>
 
+    <div id="blogBlock" hidden>
+      <p class="blog-meta" id="blogMeta"></p>
+      <div class="blog-cards" id="blogCards" aria-label="블로그 RSS 진단 상세 수치"></div>
+      <div class="blog-recent" id="blogRecent">
+        <p class="blog-recent__title">📄 최근 읽은 글</p>
+        <ul class="blog-recent__list" id="blogRecentList"></ul>
+      </div>
+      <div class="blog-limit" id="blogLimit" role="note">
+        <span class="blog-limit__icon" aria-hidden="true">ℹ️</span>
+        <p class="blog-limit__text" id="blogLimitText">공식 RSS(최대 50편) 기반이라 실제 검색 순위·스마트블록 노출 여부는 포함되지 않습니다.</p>
+      </div>
+    </div>
+
     <div id="seoBlock" hidden>
       <h2 class="sec-h"><span class="sec-h__t">🔍 기본 검색(SEO)</span><span class="sec-h__s">검색엔진에 잘 보이는지 — 7가지 기초 점검</span><span class="sec-h__en">Search Engine Optimization</span></h2>
       <ul class="lights lights--seo" id="seoLights" aria-label="기본 검색(SEO) 신호등 7가지"></ul>
@@ -1385,6 +1494,7 @@
       <p class="ig-cta__kicker">📸 인스타그램만으로는 부족해요</p>
       <h2 class="ig-cta__title">인스타 프로필에 걸 'AI가 읽는 1장 가게 홈페이지' 만들기</h2>
       <p class="ig-cta__sub">메뉴·가격·영업시간·주차를 글자로 담아 AI 검색이 읽고 인용하게 해요.</p>
+      <p class="ig-cta__note" id="igCtaNote">프로필 링크에 GEO · AEO 최적화되어 있는 홈페이지 링크를 넣어 주세요.</p>
       <a class="btn ig-cta__btn" id="igCtaBtn" href="https://pf.kakao.com/_NuxbDX/chat" target="_blank" rel="noopener">💬 카카오 채널에서 만들기</a>
     </section>
 
@@ -1498,6 +1608,13 @@
      ====================================================================== */
   var NOTICES = [
     {
+      id: 'blog-rss-diagnosis',
+      date: '2026-12-31',
+      tag: '업데이트',
+      title: '네이버 블로그 주소 RSS 자동 진단 추가',
+      body: 'blog.naver.com/아이디 주소를 넣으면 네이버 공식 RSS로 최근 글(최대 50편)을 읽어 발행 주기·글 구조·핵심 키워드·짧은 글·중복 패턴을 진단합니다. 인스타그램 진단 결과 아래에는 프로필 링크 안내를 한 줄 더했습니다.'
+    },
+    {
       id: 'overall-score-pagespeed-limits',
       date: '2026-12-31',
       tag: '업데이트',
@@ -1543,6 +1660,8 @@
     }
   ];
   var STORAGE_KEY_NOTICE = 'geoCheckNoticeSeen';
+  // 블로그 RSS 진단 한계 문구 (화면과 비공개 백엔드가 같은 문장을 씁니다)
+  var BLOG_LIMIT_TEXT = '공식 RSS(최대 50편) 기반이라 실제 검색 순위·스마트블록 노출 여부는 포함되지 않습니다.';
 
   /* ======================================================================
      무료 체험 기간 · 라이선스 키 (화면은 저장·전달만, 판정은 서버가 함)
@@ -1613,14 +1732,42 @@
     return { home: href, baseDir: u.origin + dir, rootDir: u.origin + '/' };
   }
 
+  /* 네이버 블로그 주소 → 블로그 아이디 (blog.naver.com/<아이디>, m.blog.naver.com/<아이디>, …?blogId=<아이디>) */
+  function parseNaverBlogId(href) {
+    var u;
+    try { u = new URL(href); } catch (e) { return ''; }
+    var host = String(u.hostname || '').toLowerCase();
+    if (host !== 'blog.naver.com' && host !== 'm.blog.naver.com' && host !== 'www.blog.naver.com') return '';
+    var seg = String(u.pathname || '/').split('/').filter(function (s) { return s.length > 0; });
+    var id = '';
+    if (seg.length && /\.naver$/i.test(seg[0])) {
+      // PostList.naver?blogId=… · PostView.naver?blogId=… 같은 블로그 내부 주소
+      id = u.searchParams.get('blogId') || '';
+    } else if (seg.length) {
+      id = seg[0];
+    }
+    try { id = decodeURIComponent(String(id || '')).trim().toLowerCase(); } catch (e) { id = String(id || '').trim().toLowerCase(); }
+    if (!/^[a-z0-9_-]{2,40}$/.test(id)) return '';
+    return id;
+  }
+
   function resolveTarget(rawUrl) {
     var href = normalizeUrl(rawUrl);
     if (!href) return null;
     var t = splitBase(href);
     t.href = href;
     t.mode = 'generic';
+    t.blogId = '';
     t.robotsOverride = '';
     t.llmsOverride = '';
+    // 네이버 블로그 주소는 공식 RSS 진단 모드로 (진단은 비공개 백엔드가 RSS만 받아 계산)
+    var blogId = parseNaverBlogId(href);
+    if (blogId) {
+      t.mode = 'blog_rss';
+      t.blogId = blogId;
+      t.href = 'https://blog.naver.com/' + blogId;
+      return t;
+    }
     var path = '';
     try { path = new URL(href).pathname; } catch (e) { path = ''; }
     // 예시 페이지(geo-twin before/after)는 robots/llms 파일 이름이 달라서 주소를 따로 지정해요.
@@ -1641,6 +1788,10 @@
       '&url=' + encodeURIComponent(target.href);
     if (target.robotsOverride) url += '&robots=' + encodeURIComponent(target.robotsOverride);
     if (target.llmsOverride) url += '&llms=' + encodeURIComponent(target.llmsOverride);
+    // 네이버 블로그 RSS 진단 모드 — 백엔드가 공식 RSS(rss.blog.naver.com/<아이디>.xml)만 받아 진단합니다.
+    if (target.mode === 'blog_rss' && target.blogId) {
+      url += '&mode=blog_rss&blog_id=' + encodeURIComponent(target.blogId);
+    }
     // 라이선스 키·기기 ID — 서버가 무료 체험 종료 후 검증에 사용 (판정은 서버 몫)
     if (licenseKey) url += '&license_key=' + encodeURIComponent(licenseKey);
     if (deviceId) url += '&device_id=' + encodeURIComponent(deviceId);
@@ -1737,6 +1888,8 @@
     return {
       url: data.url || fallbackUrl || '',
       kind: data.kind || '',
+      blogId: data.blog_id || '',
+      blog: (data.blog && typeof data.blog === 'object') ? data.blog : null,
       instagramHandle: data.instagram_handle || '',
       instagram: data.instagram || null,
       okCount: okCount,
@@ -1760,6 +1913,12 @@
     // 백엔드가 아직 v2(서버 진단 엔진) 스키마를 돌려주지 않을 때 — 브라우저에서 계산하지 않고 안내만 합니다.
     setStatus('진단 엔진 업데이트 준비 중이에요. 잠시 후 다시 시도해 주세요.', false, true);
     if (window.console && console.warn) console.warn('geo-check: backend did not return v2 schema');
+  }
+
+  function showBlogEngineNotice() {
+    // 블로그 주소를 보냈는데 백엔드가 아직 blog_rss 스키마를 돌려주지 않을 때(블로그 블록 미배포)
+    setStatus('네이버 블로그 RSS 진단 엔진 업데이트 준비 중이에요. 잠시 후 다시 시도해 주세요.', false, true);
+    if (window.console && console.warn) console.warn('geo-check: blog_rss backend is not deployed yet');
   }
 
   /* ── 화면 표시용 작은 도우미 (진단 규칙 아님) ─────────────────── */
@@ -2290,16 +2449,90 @@
     $('humanNote').textContent = '인스타그램은 로그인해야 볼 수 있어 화면을 직접 불러오지 않았어요.';
   }
 
+  /* ── 📝 네이버 블로그 공식 RSS 진단: 상세 수치·최근 글·한계 ─── */
+  function renderBlog(result) {
+    var bl = result.blog || {};
+    var signals = result.signals || [];
+    var parts = [];
+    if (bl.title) parts.push(bl.title);
+    if (bl.analyzed) parts.push('RSS 글 ' + bl.analyzed + '편 분석');
+    if (bl.first_date && bl.last_date) parts.push(bl.first_date + ' ~ ' + bl.last_date);
+    $('blogMeta').textContent = parts.join(' · ');
+
+    var cards = $('blogCards');
+    cards.textContent = '';
+    for (var i = 0; i < signals.length; i++) {
+      var s = signals[i] || {};
+      var card = el('article', 'blog-card ' + (s.ok ? 'is-ok' : 'is-bad'));
+      card.setAttribute('data-key', s.key || '');
+      var head = el('p', 'blog-card__head');
+      head.appendChild(el('span', '', (s.no || '') + ' ' + (s.label || '')));
+      head.appendChild(el('span', 'blog-card__state', s.ok ? '✅ 좋아요' : '❌ 보완 필요'));
+      card.appendChild(head);
+      var metrics = Array.isArray(s.metrics) ? s.metrics : [];
+      if (metrics.length) {
+        var dl = el('dl', 'blog-card__metrics');
+        for (var j = 0; j < metrics.length; j++) {
+          var m = metrics[j] || [];
+          var row = el('div', 'blog-metric');
+          row.appendChild(el('dt', '', m[0] || ''));
+          row.appendChild(el('dd', '', m[1] || '—'));
+          dl.appendChild(row);
+        }
+        card.appendChild(dl);
+      }
+      var found = Array.isArray(s.found) ? s.found : [];
+      if (found.length) {
+        var ul = el('ul', 'blog-card__found');
+        for (var k = 0; k < found.length; k++) ul.appendChild(el('li', '', found[k]));
+        card.appendChild(ul);
+      }
+      cards.appendChild(card);
+    }
+
+    var list = $('blogRecentList');
+    list.textContent = '';
+    var rp = Array.isArray(bl.recent_posts) ? bl.recent_posts : [];
+    for (var r = 0; r < rp.length; r++) {
+      var p = rp[r] || {};
+      var li = el('li', '');
+      li.appendChild(el('b', '', p.title || ''));
+      var metaBits = [];
+      if (p.date) metaBits.push(p.date);
+      if (p.category) metaBits.push(p.category);
+      li.appendChild(el('span', 'blog-recent__meta', metaBits.join(' · ')));
+      list.appendChild(li);
+    }
+    $('blogRecent').hidden = rp.length === 0;
+    $('blogLimitText').textContent = BLOG_LIMIT_TEXT;
+    $('blogBlock').hidden = false;
+  }
+
+  function setVerdictBig(count, ok) {
+    var vb = $('verdictBig');
+    vb.textContent = '';
+    vb.appendChild(document.createTextNode(count + '가지 중 '));
+    var strong = el('strong', '', String(ok));
+    strong.id = 'okCount';
+    vb.appendChild(strong);
+    vb.appendChild(document.createTextNode('가지 ✅'));
+  }
+
   /* ── 결과 전체 그리기 ─────────────────────────────────────── */
   function renderResult(result, html, baseHref, via) {
     $('resultBox').hidden = false;
     var isIg = result.kind === 'instagram';
+    var isBlog = result.kind === 'blog_rss';
+    $('lights').classList.toggle('lights--blog', isBlog);
     // 직접 붙여넣기로 진단한 결과에는 "속 구조 점검" 안내를 함께 보여 줍니다.
-    $('resultNote').hidden = isIg || via !== 'paste';
+    $('resultNote').hidden = isIg || isBlog || via !== 'paste';
     var ok = result.okCount;
     var verdict = $('verdict');
-    verdict.className = 'verdict ' + (isIg ? 'is-bad' : (ok === 6 ? 'is-great' : (ok >= 3 ? 'is-mixed' : 'is-bad')));
+    verdict.className = 'verdict ' + (isIg ? 'is-bad' : (isBlog ? (ok >= 4 ? 'is-great' : (ok >= 2 ? 'is-mixed' : 'is-bad')) : (ok === 6 ? 'is-great' : (ok >= 3 ? 'is-mixed' : 'is-bad'))));
     $('verdictUrl').textContent = result.url;
+    $('blogBlock').hidden = true;
+    $('compareBox').hidden = false;
+    $('moreBox').hidden = false;
 
     if (isIg) {
       $('verdictKicker').textContent = '진단 결과 · 📸 인스타그램 전용 진단';
@@ -2321,11 +2554,38 @@
       renderInstagramAi(result);
       renderInstagramHuman(result);
       $('igCta').hidden = false;
+    } else if (isBlog) {
+      $('verdictKicker').textContent = '진단 결과 · 📝 네이버 블로그 RSS 진단';
+      $('verdictBig').hidden = false;
+      $('verdictIgBig').hidden = true;
+      setVerdictBig(4, ok);
+      var bl = result.blog || {};
+      var bn = (typeof bl.analyzed === 'number' ? bl.analyzed : (result.signals || []).length) || 0;
+      $('verdictLine').textContent = bl.verdict_line || ('공식 RSS로 최근 글 ' + bn + '편을 읽어 진단했어요.');
+      $('geoTitle').textContent = '📝 네이버 블로그 RSS 진단';
+      $('geoSub').textContent = '최근 글 ' + bn + '편 기준 — 4가지 신호';
+      if ($('geoEn')) $('geoEn').hidden = true;
+      renderLights(result);
+      renderSeo(result);
+      renderMore(result);
+      $('scoreCard').hidden = true;
+      $('readinessBox').hidden = true;
+      $('limitsBox').hidden = true;
+      $('igCta').hidden = true;
+      $('igHuman').hidden = true;
+      $('humanFrame').hidden = true;
+      $('humanFrame').removeAttribute('srcdoc');
+      $('humanNote').textContent = '';
+      $('aiView').textContent = '';
+      $('compareBox').hidden = true;
+      $('moreBox').hidden = true;
+      $('moreBox').open = false;
+      renderBlog(result);
     } else {
       $('verdictKicker').textContent = '진단 결과 · 🤖 AI 검색(GEO · AEO)';
       $('verdictBig').hidden = false;
       $('verdictIgBig').hidden = true;
-      $('okCount').textContent = String(ok);
+      setVerdictBig(6, ok);
       var line;
       if (ok === 6) line = 'AI가 우리 가게를 제대로 읽을 수 있어요!';
       else if (ok >= 3) line = '❌ ' + (6 - ok) + '가지를 고치면 AI가 더 잘 읽어요.';
@@ -2349,8 +2609,10 @@
       $('humanFrame').hidden = false;
       renderHuman(html, baseHref);
     }
-    setView('human');
-    $('moreBox').open = false;
+    if (!isBlog) {
+      setView('human');
+      $('moreBox').open = false;
+    }
 
     try { $('resultBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   }
@@ -2391,6 +2653,13 @@
     $('igHuman').hidden = true;
     $('igHumanText').textContent = '';
     $('igCta').hidden = true;
+    $('blogBlock').hidden = true;
+    $('blogMeta').textContent = '';
+    $('blogCards').textContent = '';
+    $('blogRecentList').textContent = '';
+    $('blogLimitText').textContent = BLOG_LIMIT_TEXT;
+    $('compareBox').hidden = false;
+    $('moreBox').hidden = false;
     $('moreBox').open = false;
     $('pasteBox').classList.remove('is-attention');
   }
@@ -2438,6 +2707,23 @@
       renderResult(toResult(data, opts.fallbackUrl || ''), '', opts.baseDir || '', opts.via || 'live');
       return;
     }
+    if (data.kind === 'blog_rss') {
+      hideBlocked();
+      if (!data.ok) {
+        setStatus(data.message || '네이버 블로그 RSS를 진단하지 못했어요. 잠시 후 다시 시도해 주세요.', false, true);
+        return;
+      }
+      var blogDoneText = opts.doneText || '블로그 RSS 진단을 했어요';
+      if (opts.t0 != null) blogDoneText = '진단 끝 · ' + ((nowMs() - opts.t0) / 1000).toFixed(2) + '초';
+      setStatus(blogDoneText, false, false);
+      renderResult(toResult(data, opts.fallbackUrl || ''), '', '', opts.via || 'live');
+      return;
+    }
+    if (opts.expectKind === 'blog_rss') {
+      // 블로그 주소를 보냈는데 백엔드가 blog_rss 스키마를 돌려주지 않으면(블로그 블록 미배포) 일반 홈페이지 진단으로 오인해 그리지 않는다.
+      showBlogEngineNotice();
+      return;
+    }
     var bb = data.bot_blocks || {};
     if (bb.blocked) {
       // 서버(진단 백엔드)는 연결됐고, 대상 사이트 방화벽이 진단 서버를 막은 경우 — CORS 실패와 구분합니다.
@@ -2480,9 +2766,9 @@
     setStatus('진단 중…', true, false);
     var t0 = nowMs();
     fetchScored(endpoint, target).then(function (data) {
-      handleScored(data, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0 });
+      handleScored(data, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0, expectKind: target.mode === 'blog_rss' ? 'blog_rss' : '' });
     }).catch(function () {
-      handleScored(null, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0 });
+      handleScored(null, { fallbackUrl: target.href, baseDir: target.baseDir, via: 'live', t0: t0, expectKind: target.mode === 'blog_rss' ? 'blog_rss' : '' });
     }).then(function () {
       setRunning(false);
     });
@@ -2717,6 +3003,7 @@
       resolveTarget: resolveTarget,
       splitBase: splitBase,
       buildApiUrl: buildApiUrl,
+      parseNaverBlogId: parseNaverBlogId,
       buildSrcdoc: buildSrcdoc,
       isV2: isV2,
       toResult: toResult,
