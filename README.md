@@ -17,6 +17,7 @@
 | `assets/geo-check-icon-192.png` · `geo-check-icon-512.png` | PWA 아이콘 (192×192 / 512×512, 모서리 풀블리드) |
 | `assets/favicon*` · `logo-mark-128.webp` · `og-image.png` | 파비콘·헤더 로고·공유 미리보기 이미지 |
 | `samples/geo-twin/` | Before/After 비교 예시 페이지 (`before.html`, `after.html`, `twin.css`, `cafe-hero.svg`, robots/llms 텍스트) |
+| `docs/evidence/` | 참고·근거 문서. `2027-01-02-geo-twotrack-sources.md` — 홈페이지(ChatGPT) + 네이버 블로그(네이버 AI 브리핑) 투트랙 실측 3건 정리(외부 공개 자료 수치·한계·출처) |
 | `apps-script/geo-check.gs` | 구버전 v1 조회 중계 소스 (호환용 기록). 진단 엔진 v2(`Code.gs`)는 비공개로 두며 이 공개 레포에 넣지 않습니다 |
 
 ## 진단 동작 방식
